@@ -1,0 +1,74 @@
+{
+  "source": "elephantrobotics/mycobot_ros2 (public)",
+  "source_commit": "d42ff61a78122c79246623391540d75738b03b23",
+  "mount_parent": "joint6_flange",
+  "mount_xyz": [
+    0.0,
+    0.0,
+    0.034
+  ],
+  "mount_rpy": [
+    1.579,
+    0.0,
+    0.0
+  ],
+  "opening_joint": "gripper_controller",
+  "opening_limits": [
+    -0.74,
+    0.15
+  ],
+  "closing_direction": "negative",
+  "hold_width_m": 0.025,
+  "hold_opening": -0.350548,
+  "pad_gap_m_at": {
+    "-0.74": 0.00357,
+    "+0.00": 0.03927,
+    "+0.15": 0.04345
+  },
+  "pad_gap_m_hold": 0.025,
+  "tcp_in_gripper_base": [
+    -0.000607,
+    0.072518,
+    -0.0082
+  ],
+  "tcp_rpy_in_gripper_base": [
+    -1.5708,
+    0.0,
+    0.0
+  ],
+  "tcp_in_flange": [
+    -0.000607,
+    0.007605,
+    0.106583
+  ],
+  "hulls": {
+    "gripper_base": {
+      "links": [
+        "gripper_base"
+      ],
+      "faces": 2562,
+      "extent_m": 0.06223,
+      "volume_cm3": 126.498
+    },
+    "gripper_left": {
+      "links": [
+        "gripper_left1",
+        "gripper_left2",
+        "gripper_left3"
+      ],
+      "faces": 356,
+      "extent_m": 0.09133,
+      "volume_cm3": 40.224
+    },
+    "gripper_right": {
+      "links": [
+        "gripper_right1",
+        "gripper_right2",
+        "gripper_right3"
+      ],
+      "faces": 364,
+      "extent_m": 0.09204,
+      "volume_cm3": 40.292
+    }
+  }
+}

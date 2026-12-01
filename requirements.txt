@@ -1,0 +1,34 @@
+# Planner-Picker dependencies.
+# Install inside the WSL2 Ubuntu venv — see docs/SETUP-WSL2.md.
+#
+# NOTE: `ompl` is deliberately NOT listed here. Its wheel availability varies by
+# platform and Python version, and a failed `pip install -r requirements.txt`
+# because of one package is worse than installing it on its own. Install it
+# first, confirm it imports, then install everything below.
+
+# --- simulation ---
+pybullet>=3.2.5
+
+# --- data ---
+numpy>=1.24,<2.0          # <2.0 because pybullet wheels lag on the numpy 2 ABI
+pandas>=2.0
+pyarrow>=14.0             # parquet writer
+
+# --- models (Units 1-3) ---
+scikit-learn>=1.3
+imbalanced-learn>=0.11    # SMOTE, fitted inside CV folds only
+statsmodels>=0.14
+
+# --- plots ---
+matplotlib>=3.7
+
+# --- replay / recording (MuJoCo shows logged runs; PyBullet still generates data) ---
+mujoco>=3.15
+imageio>=2.30
+imageio-ffmpeg>=0.5        # bundles ffmpeg for MP4 writing
+
+# --- Unit 4 only, install when you get there ---
+# torch>=2.1
+
+# --- tests ---
+pytest>=7.4

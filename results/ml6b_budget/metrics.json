@@ -1,0 +1,238 @@
+{
+ "n_problems": 10000,
+ "n_train": 8000,
+ "n_test": 2000,
+ "unsolved_rate": 0.1701,
+ "penalty_s": 20.0,
+ "budgets_s": [
+  0.02,
+  0.05,
+  0.1,
+  0.2,
+  0.5,
+  1.0,
+  2.0,
+  5.0
+ ],
+ "sbs": "RRTConnect",
+ "sbs_tuned_cutoff_s": 5.0,
+ "quick_retry_s": 0.031158,
+ "giveup_hgb": {
+  "precision": 0.6785714285714286,
+  "recall": 0.6220238095238095,
+  "f1": 0.6490683229813664,
+  "pr_auc": 0.7128334646114683
+ },
+ "giveup_tree": {
+  "precision": 0.391358024691358,
+  "recall": 0.9434523809523809,
+  "f1": 0.5532286212914486
+ },
+ "overhead_ms": {
+  "features_median": 16.514720999111887,
+  "inference_full": 10.17155763329356,
+  "inference_giveup_only": 1.5824881333780165,
+  "note": "features timed while ML-6b ran on 7 cores: re-time on a quiet machine"
+ },
+ "policies": {
+  "SBS (RRTConnect, 5 s)": {
+   "cost_per_100": 527.8955154500001,
+   "solvable_abandoned": 0.0,
+   "unsolvable_skipped": 0.0,
+   "par10": 10.2977051545,
+   "closed_gap": 0.0
+  },
+  "SBS with tuned cutoff (5 s)": {
+   "cost_per_100": 527.8955154500001,
+   "solvable_abandoned": 0.0,
+   "unsolvable_skipped": 0.0,
+   "par10": 10.2977051545,
+   "closed_gap": 0.0
+  },
+  "Parallel all 5 (core-seconds)": {
+   "cost_per_100": 587.6672900000001,
+   "wall_per_100": 135.53345800000002,
+   "closed_gap": -0.12806255678268968
+  },
+  "Learned: planner choice only": {
+   "cost_per_100": 523.5174239999801,
+   "solvable_abandoned": 0.0,
+   "unsolvable_skipped": 0.0,
+   "par10": 10.132485709749998,
+   "closed_gap": 0.00938017298531064,
+   "saving_per_100_ci95": [
+    -4.393141914958132,
+    14.193662757249378
+   ]
+  },
+  "Learned: SBS + give-up": {
+   "cost_per_100": 346.90370032498856,
+   "solvable_abandoned": 0.0985576923076923,
+   "unsolvable_skipped": 0.7529761904761905,
+   "par10": 13.8536875425,
+   "closed_gap": 0.3877795962416988,
+   "saving_per_100_ci95": [
+    120.80919715225346,
+    245.91434546327838
+   ]
+  },
+  "Learned: planner + budget + give-up": {
+   "cost_per_100": 342.93309507498014,
+   "solvable_abandoned": 0.09134615384615384,
+   "unsolvable_skipped": 0.7321428571428571,
+   "par10": 13.7788924205,
+   "closed_gap": 0.3962867196142112,
+   "saving_per_100_ci95": [
+    126.81076427648765,
+    249.46979173636885
+   ]
+  },
+  "Learned, before overhead": {
+   "cost_per_100": 340.16424205,
+   "solvable_abandoned": 0.09134615384615384,
+   "unsolvable_skipped": 0.7321428571428571,
+   "par10": 13.7788924205,
+   "closed_gap": 0.4022190580867427
+  },
+  "VBS (oracle planner)": {
+   "cost_per_100": 481.156633675,
+   "solvable_abandoned": 0.0,
+   "unsolvable_skipped": 0.0,
+   "par10": 9.37406633675,
+   "closed_gap": 0.10013925044610139
+  },
+  "VBS + perfect give-up": {
+   "cost_per_100": 61.156633675000016,
+   "solvable_abandoned": 0.0,
+   "unsolvable_skipped": 1.0,
+   "par10": 9.37406633675,
+   "closed_gap": 1.0
+  }
+ },
+ "learned_action_mix": {
+  "RRTConnect @ 5s": 668,
+  "RRTConnect @ 2s": 541,
+  "give up": 398,
+  "BITstar @ 5s": 235,
+  "BITstar @ 2s": 133,
+  "RRTConnect @ 1s": 11,
+  "KPIECE1 @ 5s": 7,
+  "PRM @ 2s": 3,
+  "PRM @ 5s": 2,
+  "KPIECE1 @ 2s": 2
+ },
+ "retry_cost_sensitivity": {
+  "5.0": {
+   "sbs_per_100": 226.77051544999998,
+   "learned_giveup_per_100": 121.29996879998856,
+   "saving_pct": 46.509814752908795,
+   "saving_ci95_per_100": [
+    81.02991363567472,
+    132.00893052875105
+   ],
+   "solvable_abandoned": 0.17247596153846154
+  },
+  "10.0": {
+   "sbs_per_100": 327.14551545000006,
+   "learned_giveup_per_100": 197.4605691999886,
+   "saving_pct": 39.6413645076642,
+   "saving_ci95_per_100": [
+    93.41129349675374,
+    168.76980856414946
+   ],
+   "solvable_abandoned": 0.12620192307692307
+  },
+  "20.0": {
+   "sbs_per_100": 527.8955154500001,
+   "learned_giveup_per_100": 346.90370032498856,
+   "saving_pct": 34.285537540648846,
+   "saving_ci95_per_100": [
+    120.80919715225346,
+    245.91434546327838
+   ],
+   "solvable_abandoned": 0.0985576923076923
+  },
+  "40.0": {
+   "sbs_per_100": 929.39551545,
+   "learned_giveup_per_100": 633.7472090999886,
+   "saving_pct": 31.810816970303833,
+   "saving_ci95_per_100": [
+    191.74851493002765,
+    407.12484964816963
+   ],
+   "solvable_abandoned": 0.08353365384615384
+  }
+ },
+ "probe_policy": {
+  "probe_s": 0.5,
+  "train_cost_per_problem_by_probe": {
+   "0.05": 3.0916870040625,
+   "0.1": 2.969761809125,
+   "0.2": 2.7718791966875007,
+   "0.5": 2.337211193875
+  },
+  "cost_per_100": 266.40295732408856,
+  "closed_gap": 0.5602544984713075,
+  "saving_ci95_per_100": [
+   198.97375499615885,
+   328.1933972309604
+  ],
+  "inference_ms": 3.9259610333829182,
+  "share_of_runs_needing_features": 0.326
+ },
+ "sweep_diagnostics": {
+  "unsolved_rate_sweep_clear": 0.00856283267762092,
+  "n_sweep_clear": 4321,
+  "unsolved_rate_sweep_blocked": 0.293009332628984,
+  "n_sweep_blocked": 5679,
+  "unsolved_rate_route_free": 0.0,
+  "n_route_free": 1887,
+  "share_of_unsolved_with_sweep_blocked": 0.9782480893592005
+ },
+ "leave_one_family_out": {
+  "table": {
+   "n_test": 500,
+   "sbs": "RRTConnect",
+   "sbs_per_100": 496.0464278,
+   "learned_giveup_per_100": 356.0842669932026,
+   "saving_pct": 28.21553648265126,
+   "saving_ci95_per_100": [
+    42.74823623100612,
+    243.27806139680544
+   ]
+  },
+  "shelf": {
+   "n_test": 500,
+   "sbs": "RRTConnect",
+   "sbs_per_100": 704.7118115000001,
+   "learned_giveup_per_100": 427.6761923490085,
+   "saving_pct": 39.31190234506117,
+   "saving_ci95_per_100": [
+    125.96012419158828,
+    428.121750797487
+   ]
+  },
+  "bin": {
+   "n_test": 500,
+   "sbs": "RRTConnect",
+   "sbs_per_100": 425.37622630000004,
+   "learned_giveup_per_100": 339.3388223704039,
+   "saving_pct": 20.22619004309789,
+   "saving_ci95_per_100": [
+    -18.293645606427162,
+    197.84998975703064
+   ]
+  },
+  "fixture": {
+   "n_test": 500,
+   "sbs": "RRTConnect",
+   "sbs_per_100": 485.44759619999996,
+   "learned_giveup_per_100": 328.4577495339881,
+   "saving_pct": 32.33919539305609,
+   "saving_ci95_per_100": [
+    51.80035084903976,
+    269.2177398826415
+   ]
+  }
+ }
+}

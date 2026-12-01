@@ -1,0 +1,12 @@
+{
+  "description": "Pilot v3 / main-run level mix (chosen 2026-10-15, after the quiet pilot v2 re-run in results/pilot_v2_q320). Dropped 'pillars' (barely harder than v1). Added 'overhang_b' = high overhang + 4 clutter boxes (calibration candidate O1_hi_x4, 2026-10-14). Weights give the level share of scenes, interleaved by level_schedule(): v1 15% / overhang 30% / overhang_b 25% / hard 30%.",
+  "levels": [
+    {"name": "v1"},
+    {"name": "overhang", "overhangs": 1, "overhang_height": [0.26, 0.36]},
+    {"name": "overhang_b", "overhangs": 1, "overhang_height": [0.26, 0.36], "extra_boxes": 4},
+    {"name": "hard", "overhangs": 1, "overhang_height": [0.26, 0.36],
+     "near_base": 1, "near_base_clearance": 0.07,
+     "pillar_width": [0.06, 0.12], "pillar_height": [0.30, 0.45]}
+  ],
+  "weights": [15, 30, 25, 30]
+}

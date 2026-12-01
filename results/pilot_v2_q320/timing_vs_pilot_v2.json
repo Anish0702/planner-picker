@@ -1,0 +1,78 @@
+{
+ "a": "data/pilot_v2_q320",
+ "b": "data/pilot_v2",
+ "paired_runs": 3325,
+ "both_solved": 2621,
+ "identical_work_runs": 2208,
+ "all_identical_work": {
+  "n": 2208,
+  "median_ratio_b_over_a": 5.435,
+  "p10": 4.203,
+  "p90": 6.922,
+  "median_ms_a": 47.05,
+  "median_ms_b": 266.78,
+  "checks_per_s_a": 10819,
+  "checks_per_s_b": 2198
+ },
+ "by_planner_identical_work": {
+  "BITstar": {
+   "n": 555,
+   "median_ratio_b_over_a": 5.305,
+   "p10": 3.933,
+   "p90": 7.178,
+   "median_ms_a": 15.83,
+   "median_ms_b": 84.56
+  },
+  "KPIECE1": {
+   "n": 492,
+   "median_ratio_b_over_a": 5.505,
+   "p10": 4.382,
+   "p90": 6.843,
+   "median_ms_a": 121.73,
+   "median_ms_b": 680.8
+  },
+  "PRM": {
+   "n": 101,
+   "median_ratio_b_over_a": 5.57,
+   "p10": 4.781,
+   "p90": 6.844,
+   "median_ms_a": 38.4,
+   "median_ms_b": 229.22
+  },
+  "RRTConnect": {
+   "n": 559,
+   "median_ratio_b_over_a": 5.41,
+   "p10": 4.113,
+   "p90": 7.131,
+   "median_ms_a": 21.43,
+   "median_ms_b": 119.36
+  },
+  "RRTstar": {
+   "n": 501,
+   "median_ratio_b_over_a": 5.453,
+   "p10": 4.395,
+   "p90": 6.655,
+   "median_ms_a": 112.95,
+   "median_ms_b": 615.67
+  }
+ },
+ "solve_flips": {
+  "solved_in_a_only": 172,
+  "solved_in_b_only": 1,
+  "problems_affected": 73
+ },
+ "best_time_bands_a": {
+  "<10ms": 52,
+  "10-100ms": 197,
+  "0.1-1s": 34,
+  "1-5s": 9,
+  "unsolved": 28
+ },
+ "best_time_bands_b_same_problems": {
+  "<10ms": 0,
+  "10-100ms": 178,
+  "0.1-1s": 85,
+  "1-5s": 17,
+  "unsolved": 40
+ }
+}

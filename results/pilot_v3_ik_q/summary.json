@@ -1,0 +1,155 @@
+{
+  "data_root": "data/pilot_v3_ik_q",
+  "n_runs": {
+    "main": 1600,
+    "retry": 210
+  },
+  "machines": [
+    "AnishLOQ"
+  ],
+  "git_commits": [
+    "7ce58ae",
+    "c79fb55"
+  ],
+  "n_workers": [
+    "7"
+  ],
+  "kill_test_a": {
+    "sbs_planner": "RRTConnect",
+    "sbs_total_s": 260.857,
+    "oracle_total_s": 251.694,
+    "gap_all": 0.0351,
+    "sbs_mean_per_problem_ms": 1630.35,
+    "oracle_saving_per_problem_ms": 57.26,
+    "gap_solvable_only": 0.1802,
+    "gap_sbs_plus_perfect_giveup": 0.805,
+    "gap_oracle_plus_perfect_giveup": 0.8402,
+    "oracle_wins_by_planner": {
+      "RRTConnect": 71,
+      "BITstar": 43,
+      "KPIECE1": 3,
+      "PRM": 1
+    },
+    "total_by_planner_s": {
+      "BITstar": 291.901,
+      "KPIECE1": 359.102,
+      "PRM": 315.893,
+      "RRTConnect": 260.857,
+      "RRTstar": 396.53
+    }
+  },
+  "kill_test_b": {
+    "n_problems": 160,
+    "best_planner_time_bands": {
+      "<10ms": 13,
+      "10-100ms": 78,
+      "0.1-1s": 15,
+      "1-5s": 12,
+      "unsolved": 42
+    },
+    "best_planner_time_quantiles_s": {
+      "0.1": 0.012,
+      "0.5": 0.0754,
+      "0.9": 5.0,
+      "0.99": 5.0,
+      "1.0": 5.0
+    },
+    "all_solved_runs_time_quantiles_s": {
+      "0.1": 0.0148,
+      "0.5": 0.1033,
+      "0.9": 0.9386,
+      "0.99": 3.6877,
+      "1.0": 5.0422
+    }
+  },
+  "feature_collision_checks_cost": {
+    "n_problems": 32,
+    "median_ms": 8.02,
+    "p90_ms": 11.68
+  },
+  "unsolved_within_budget": {
+    "unsolved_in_main": 42,
+    "solved_by_20s_retry": 4,
+    "still_unsolved": 38
+  },
+  "success_rate_by_planner": {
+    "BITstar": 0.6719,
+    "KPIECE1": 0.625,
+    "PRM": 0.6531,
+    "RRTConnect": 0.6969,
+    "RRTstar": 0.5562
+  },
+  "median_solved_time_ms_by_planner": {
+    "BITstar": 119.86,
+    "KPIECE1": 222.45,
+    "PRM": 77.04,
+    "RRTConnect": 31.79,
+    "RRTstar": 160.69
+  },
+  "repeat_noise": {
+    "BITstar": {
+      "median_abs_log10_diff": 0.117,
+      "success_disagreements": 5
+    },
+    "KPIECE1": {
+      "median_abs_log10_diff": 0.341,
+      "success_disagreements": 12
+    },
+    "PRM": {
+      "median_abs_log10_diff": 0.256,
+      "success_disagreements": 5
+    },
+    "RRTConnect": {
+      "median_abs_log10_diff": 0.156,
+      "success_disagreements": 5
+    },
+    "RRTstar": {
+      "median_abs_log10_diff": 0.387,
+      "success_disagreements": 10
+    }
+  },
+  "by_difficulty_level": {
+    "hard": {
+      "problems": 48,
+      "<10ms": 4,
+      "10-100ms": 18,
+      "0.1-1s": 4,
+      "1-5s": 4,
+      "unsolved": 18
+    },
+    "overhang": {
+      "problems": 48,
+      "<10ms": 4,
+      "10-100ms": 22,
+      "0.1-1s": 5,
+      "1-5s": 3,
+      "unsolved": 14
+    },
+    "overhang_b": {
+      "problems": 32,
+      "<10ms": 0,
+      "10-100ms": 15,
+      "0.1-1s": 3,
+      "1-5s": 4,
+      "unsolved": 10
+    },
+    "v1": {
+      "problems": 32,
+      "<10ms": 5,
+      "10-100ms": 23,
+      "0.1-1s": 3,
+      "1-5s": 1,
+      "unsolved": 0
+    }
+  },
+  "by_family": {
+    "shelf": {
+      "problems": 80,
+      "unsolved_frac": 0.225
+    },
+    "table": {
+      "problems": 80,
+      "unsolved_frac": 0.3
+    }
+  }
+}

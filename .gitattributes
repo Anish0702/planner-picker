@@ -1,0 +1,4 @@
+# Code is run from WSL, so keep LF line endings even when committed from Windows.
+* text=auto eol=lf
+*.obj -text
+*.png binary

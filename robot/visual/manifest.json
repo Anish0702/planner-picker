@@ -1,0 +1,169 @@
+{
+  "source": "elephantrobotics/mycobot_ros2 (public)",
+  "source_commit": "d42ff61a78122c79246623391540d75738b03b23",
+  "max_faces": 12000,
+  "meshes": {
+    "G_base": {
+      "from": "mycobot_280_m5/G_base.dae",
+      "unit_m": 0.001,
+      "faces": 12000,
+      "link": "g_base",
+      "origin_xyz": [
+        0.0,
+        0.0,
+        -0.03
+      ],
+      "origin_rpy": [
+        0.0,
+        0.0,
+        1.5708
+      ]
+    },
+    "joint1": {
+      "from": "mycobot_280_m5/joint1.dae",
+      "unit_m": 1.0,
+      "faces": 12000,
+      "link": "joint1",
+      "origin_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "origin_rpy": [
+        0.0,
+        0.0,
+        -1.5708
+      ]
+    },
+    "joint2": {
+      "from": "mycobot_280_m5/joint2.dae",
+      "unit_m": 1.0,
+      "faces": 11999,
+      "link": "joint2",
+      "origin_xyz": [
+        0.0,
+        0.0,
+        -0.06096
+      ],
+      "origin_rpy": [
+        0.0,
+        0.0,
+        -1.5708
+      ]
+    },
+    "joint3": {
+      "from": "mycobot_280_m5/joint3.dae",
+      "unit_m": 1.0,
+      "faces": 12000,
+      "link": "joint3",
+      "origin_xyz": [
+        0.0,
+        0.0,
+        0.03256
+      ],
+      "origin_rpy": [
+        0.0,
+        -1.5708,
+        0.0
+      ]
+    },
+    "joint4": {
+      "from": "mycobot_280_m5/joint4.dae",
+      "unit_m": 1.0,
+      "faces": 6149,
+      "link": "joint4",
+      "origin_xyz": [
+        0.0,
+        0.0,
+        0.03056
+      ],
+      "origin_rpy": [
+        0.0,
+        -1.5708,
+        0.0
+      ]
+    },
+    "joint5": {
+      "from": "mycobot_280_m5/joint5.dae",
+      "unit_m": 1.0,
+      "faces": 12000,
+      "link": "joint5",
+      "origin_xyz": [
+        0.0,
+        0.0,
+        -0.03356
+      ],
+      "origin_rpy": [
+        -1.5708,
+        0.0,
+        0.0
+      ]
+    },
+    "joint6": {
+      "from": "mycobot_280_m5/joint6.dae",
+      "unit_m": 1.0,
+      "faces": 9810,
+      "link": "joint6",
+      "origin_xyz": [
+        0.0,
+        0.0,
+        -0.038
+      ],
+      "origin_rpy": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "joint7": {
+      "from": "mycobot_280_m5/joint7.dae",
+      "unit_m": 1.0,
+      "faces": 9652,
+      "link": "joint6_flange",
+      "origin_xyz": [
+        0.0,
+        0.0,
+        -0.012
+      ],
+      "origin_rpy": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "gripper": {
+      "from": "adaptive_gripper/*.dae (7 links, fingers at 0)",
+      "unit_m": 0.001,
+      "faces": 24000
+    }
+  },
+  "gripper": {
+    "parent_body": "joint6_flange",
+    "mount_from": "mycobot_280_pi/mycobot_280_pi_adaptive_gripper.urdf joint joint6output_to_gripper_base",
+    "mount_xyz": [
+      0.0,
+      0.0,
+      0.034
+    ],
+    "mount_rpy": [
+      1.579,
+      0.0,
+      0.0
+    ],
+    "tcp_in_gripper_base": [
+      -0.00061,
+      0.06422,
+      -0.0082
+    ],
+    "fingertip_in_gripper_base": [
+      -0.00061,
+      0.07422,
+      -0.0082
+    ],
+    "tcp_in_flange": [
+      -0.00061,
+      0.00767,
+      0.09828
+    ]
+  }
+}

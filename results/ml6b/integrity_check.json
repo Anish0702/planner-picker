@@ -1,0 +1,31 @@
+{
+ "data_root": "data/ml6b",
+ "runs": 300,
+ "by_planner": {
+  "BITstar": {
+   "identical": 53,
+   "time_only": 7,
+   "budget_flip": 2
+  },
+  "RRTConnect": {
+   "identical": 41,
+   "time_only": 15,
+   "budget_flip": 2
+  },
+  "PRM": {
+   "identical": 30,
+   "time_only": 21,
+   "inconsistent": 7
+  },
+  "RRTstar": {
+   "time_only": 26,
+   "identical": 38
+  },
+  "KPIECE1": {
+   "time_only": 14,
+   "identical": 44
+  }
+ },
+ "inconsistent_excluding_PRM": [],
+ "verdict": "deterministic"
+}

@@ -1,0 +1,23 @@
+{
+ "n_test": 2000,
+ "test_mae_log10_cost": 0.4631379246711731,
+ "inference_ms": 0.49197590002828895,
+ "fk_ms_median": 0.11636899944278412,
+ "choice_counts": {
+  "RRTConnect": 1894,
+  "BITstar": 90,
+  "RRTstar": 10,
+  "KPIECE1": 5,
+  "PRM": 1
+ },
+ "cost_per_100": {
+  "always RRTConnect": 527.8955154500001,
+  "GNN selector (charged)": 523.6227180435508,
+  "GNN selector (uncharged, as in the paper)": 523.56104575,
+  "oracle planner": 481.156633675
+ },
+ "saving_vs_rrtconnect_ci95_per_100": [
+  0.8554205400402214,
+  8.65172181968585
+ ]
+}

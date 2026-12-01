@@ -1,0 +1,16 @@
+{
+ "n_joint_states": 58071,
+ "n_distinct_poses": 3158,
+ "n_outside_limits": 0,
+ "n_free": 3158,
+ "n_self": 0,
+ "n_floor": 0,
+ "n_waypoints": 5,
+ "n_waypoints_free": 5,
+ "joint1_range_deg": [
+  -28.500000000000004,
+  4.6000000000000005
+ ],
+ "duration_min": 56.93049791256587,
+ "source": "SmolVLA project lab logs, 21 Nov 2026 (~/lab_logs/bags/lab_0912, lab_0914)"
+}

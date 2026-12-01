@@ -1,0 +1,98 @@
+{
+ "a": "data/pilot_v3_ik_q",
+ "b": "data/pilot_v3_rj",
+ "bands_a": {
+  "<10ms": 13,
+  "10-100ms": 78,
+  "0.1-1s": 15,
+  "1-5s": 12,
+  "unsolved": 42
+ },
+ "bands_b": {
+  "<10ms": 35,
+  "10-100ms": 67,
+  "0.1-1s": 11,
+  "1-5s": 9,
+  "unsolved": 38
+ },
+ "still_unsolved_after_retry": {
+  "a": 38,
+  "b": 36
+ },
+ "paired_problems": 160,
+ "a_harder": 86,
+ "b_harder": 48,
+ "solved_both": 106,
+ "median_log10_best_time_a_over_b": 0.097,
+ "band_moves_rows_a_cols_b": {
+  "<10ms": {
+   "<10ms": 5,
+   "10-100ms": 6,
+   "0.1-1s": 2,
+   "1-5s": 0,
+   "unsolved": 0
+  },
+  "10-100ms": {
+   "<10ms": 17,
+   "10-100ms": 47,
+   "0.1-1s": 4,
+   "1-5s": 2,
+   "unsolved": 8
+  },
+  "0.1-1s": {
+   "<10ms": 3,
+   "10-100ms": 7,
+   "0.1-1s": 4,
+   "1-5s": 0,
+   "unsolved": 1
+  },
+  "1-5s": {
+   "<10ms": 1,
+   "10-100ms": 2,
+   "0.1-1s": 0,
+   "1-5s": 6,
+   "unsolved": 3
+  },
+  "unsolved": {
+   "<10ms": 9,
+   "10-100ms": 5,
+   "0.1-1s": 1,
+   "1-5s": 1,
+   "unsolved": 26
+  }
+ },
+ "bands_a_by_family_and_goal_face": {
+  "shelf/side": {
+   "problems": 69,
+   "<10ms": 8,
+   "10-100ms": 37,
+   "0.1-1s": 6,
+   "1-5s": 2,
+   "unsolved": 16
+  },
+  "shelf/top": {
+   "problems": 11,
+   "<10ms": 0,
+   "10-100ms": 5,
+   "0.1-1s": 2,
+   "1-5s": 2,
+   "unsolved": 2
+  },
+  "table/side": {
+   "problems": 53,
+   "<10ms": 2,
+   "10-100ms": 21,
+   "0.1-1s": 7,
+   "1-5s": 6,
+   "unsolved": 17
+  },
+  "table/top": {
+   "problems": 27,
+   "<10ms": 3,
+   "10-100ms": 15,
+   "0.1-1s": 0,
+   "1-5s": 2,
+   "unsolved": 7
+  }
+ }
+}

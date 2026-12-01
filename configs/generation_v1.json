@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "planners": ["RRTConnect", "RRTstar", "BITstar", "PRM", "KPIECE1"],
+  "repeats": 2,
+  "timeout_s": 5.0,
+  "retry_timeout_s": 20.0,
+  "validity_resolution": 0.002,
+  "planner_params": "OMPL 2.0.1 defaults for every planner, objective = path length with cost threshold inf",
+  "workers": "at most physical cores - 1; hold fixed within any set of timings that are compared"
+}

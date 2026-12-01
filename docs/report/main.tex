@@ -1,0 +1,458 @@
+% Planner-picker report: 23RAI303 course report, and the seed of the paper.
+% Every result number is a macro from numbers.tex (scripts/24_report_numbers.py).
+% Compile on Overleaf: main.tex, numbers.tex, refs.bib, figures/.
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{siunitx}
+\usepackage[hidelinks]{hyperref}
+\sisetup{detect-all, per-mode=symbol}
+
+\input{numbers.tex}
+\newcommand{\todo}[1]{\textbf{\textcolor{red}{[TODO: #1]}}}
+
+\begin{document}
+
+% Title: the faculty-approved title.
+\title{Which Planner, and When to Give Up? Learning to Predict Motion Planner Success,
+Planning Time and Infeasibility in Cobot Workcells}
+
+\author{
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+{\fontsize{9pt}{10pt}\selectfont
+Anish Koduganti\\
+\textit{Dept. of Mechanical}\\
+\textit{Engineering,}\\
+\textit{Amrita School of Engineering},\\
+\textit{Amrita Vishwa Vidyapeetham},\\
+Bengaluru, India\\
+bl.en.u4rae24003@bl.\\
+students.amrita.edu\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+{\fontsize{9pt}{10pt}\selectfont
+Manan Tulsian\\
+\textit{Dept. of Mechanical}\\
+\textit{Engineering,}\\
+\textit{Amrita School of Engineering},\\
+\textit{Amrita Vishwa Vidyapeetham},\\
+Bengaluru, India\\
+bl.en.u4rae24037@bl.\\
+students.amrita.edu\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+{\fontsize{9pt}{10pt}\selectfont
+Prakash Marimuthu\\
+\textit{Dept. of Mechanical}\\
+\textit{Engineering,}\\
+\textit{Amrita School of Engineering},\\
+\textit{Amrita Vishwa Vidyapeetham},\\
+Bengaluru, India\\
+k\_prakash@blr.amrita.edu\par}
+\end{minipage}
+}
+
+\maketitle
+
+\begin{abstract}
+A sampling-based motion planner cannot tell an impossible move from a slow one, so a
+robot that asks for an impossible move waits out the full timeout and then usually
+retries. On a CPU-only arm like the myCobot 280 Pi, where the planner gets one core,
+that waste adds up. We built a simulated dataset of planning problems for this arm
+in four kinds of workcell, solved each one with five OMPL planners twice, and trained
+cheap models that look at a problem for a few milliseconds before planning starts.
+The models predict, for each planner, how likely it is to solve the problem within a
+given time, and whether any planner will solve it at all. A decision rule then runs
+RRTConnect for \ProbeS{}~s and, only if that fails, computes features and either
+gives up or lets the run continue. Charged for its own feature and inference time,
+this rule cut total planning cost by \ProbeSavePct\% against always running
+RRTConnect on \NTest{} held-out test problems (95\% scene-bootstrap interval for the
+saving: \ProbeCIlo--\ProbeCIhi{}~s per 100 problems). Picking the planner, which is
+what earlier learned selectors do, is worth little on our data: a perfect planner
+choice was worth only \OracleChoicePct\% here, and a graph-neural-network selector in
+the style of prior work chose RRTConnect for \GNNPickRRTC{} of \NTest{} test problems
+and saved \GNNSavePct\%.
+\end{abstract}
+
+\begin{IEEEkeywords}
+motion planning, algorithm selection, compute budgeting, infeasibility, OMPL
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+Our arm is a myCobot 280 Pi: six joints, a reach of about 280~mm, and a Raspberry Pi
+as its only computer. When it is asked to move between two configurations, an OMPL
+planner \cite{sucan2012ompl} searches for a collision-free path. MoveIt's default is
+RRTConnect \cite{kuffner2000rrtconnect} with a fixed timeout, and if the planner
+fails the usual reaction is to try again with a longer one.
+
+The trouble is that a sampling-based planner can only ever succeed. It cannot report
+that a path does not exist, so an impossible request looks exactly like a slow one
+until the timeout runs out. In our data \UnsolvedPct\% of the problems were never
+solved by any of the five planners in ten 5~s runs. Under a ``plan for 5~s, then retry
+for 20~s'' policy each of those costs 25~s of CPU, and they dominate the total.
+Running several planners in parallel \cite{picknik2023parallel} does not help a
+single-core robot, and GPU planners such as cuRobo \cite{sundaralingam2023curobo} need
+hardware the Pi does not have.
+
+Learned planner selection exists \cite{morales2005feature,odense2022gnn}, but it picks
+a planner and assumes the problem is solvable. Feasibility classifiers exist
+\cite{ansari2026feasibility,aitbouhsain2024tamp}, but they output a yes or no and say
+nothing about time or what to do next. Restart strategies \cite{wedge2008heavy,
+amato2025restarts} attack slow runs, not impossible ones. None of this work charges
+its own prediction cost against the time it saves.
+
+This report makes four claims, each of which our data could have refuted:
+\begin{enumerate}
+\item Choosing among the five planners is not worth learning on this arm: the oracle
+choice is only \OracleChoicePct\% cheaper than always using RRTConnect. Our selector
+shows no gain, and a GNN selector in the style of \cite{odense2022gnn} saves
+\GNNSavePct\% with inference charged, against \ProbeSavePct\% for giving up.
+\item A cheap test aimed at the main failure mechanism, whether the upright arm can
+rotate its base from the start angle to the goal angle, separates likely-impossible
+moves: when the whole upright route is clear, \RouteFreePct\% of \NRouteFree{} problems
+were unsolvable; when the base sweep is blocked, \SweepBlockedPct\% were.
+\item Giving up on predicted-hopeless moves saves \GiveupSavePct\% of planning cost,
+and probing with RRTConnect first saves \ProbeSavePct\%, net of all overhead, with the
+saving above zero for every retry cost we tried (5 to 40~s).
+\item The saving carries over to a scene family the models never saw for table, shelf
+and fixture scenes; for bin scenes the interval includes zero.
+\end{enumerate}
+
+\section{Related Work}
+
+\textit{Predicting runtime and choosing a planner.} Morales et al.\
+\cite{morales2005feature} used a decision tree on hand-made features to choose
+roadmap methods for regions of the configuration space. Odense et al.\
+\cite{odense2022gnn} predicted the runtime of four OMPL planners (RRT, RRTConnect,
+TRRT and lazyRRT) with a graph neural network and picked the fastest; on their 2D
+problems the portfolio cost 389~s against 429~s for always-RRTConnect and 368~s for
+the oracle. Their evaluation does not charge the network's inference time, does not
+describe how timed-out runs enter training, and contains only a small number of
+infeasible problems. Runtime prediction has also been used for planning with
+dynamics \cite{mprp2022} and as a difficulty measure in multi-goal planning
+\cite{multigoal2025}. A survey of this area is \cite{mcmahon2022survey}.
+
+\textit{Feasibility and infeasibility.} Ansari et al.\ \cite{ansari2026feasibility}
+classify whether a sampling-based planner can reach a grasp pose from a point cloud,
+with an AUROC of 0.996 on 2.7 million labels; Ait Bouhsain et al.\
+\cite{aitbouhsain2024tamp} predict feasibility inside task-and-motion planning. Both
+answer a yes-or-no question with a heavy model and take no action. Li and Dantam
+\cite{li2023infeasibility} and later work \cite{infeasibility2025incremental} prove
+infeasibility instead of predicting it, which is exact but slow and has been shown on
+three- to five-joint arms.
+
+\textit{Restarts.} Wedge and Branicky \cite{wedge2008heavy} showed that RRT runtimes
+are heavy-tailed and that restarting reduces both their mean and their spread; Amato,
+Ashur and Har-Peled \cite{amato2025restarts} report speedups of about three times from
+restart schemes. Restarts use the same schedule for every query and never give up.
+
+\textit{Algorithm selection outside robotics.} The SAT and constraint-solving
+communities choose solvers per instance with mature tools: runtime models that cope
+with capped runs \cite{hutter2014runtime}, the ASlib benchmark format
+\cite{bischl2016aslib}, and the ``closed gap'' score between the single best solver and
+the oracle \cite{lindauer2019competitions}. We borrow their evaluation and export our
+data in ASlib format.
+
+\section{Dataset}
+
+\subsection{Robot and collision checking}
+The arm's kinematics come from Elephant Robotics' \texttt{mycobot\_280\_pi} URDF.
+Its meshes were partly broken: three were in millimetres instead of metres and one
+could not be parsed, and PyBullet \cite{coumans2021pybullet} skips such meshes
+silently, which once produced a benchmark in which three links had no collision
+geometry. We took link geometry from the mechanically identical 280~M5 model and
+reduced each mesh to its convex hull, and a test now fails if any link lacks
+collision geometry. A second error surfaced later: the wrist hull sat about 39~mm
+beside the real wrist because mesh origins were mixed between the two URDFs. Every
+dataset generated before that fix is excluded from this report.
+
+A configuration is invalid if any link penetrates an obstacle, the floor or another
+non-adjacent link. We count only true penetration (distance below zero): an earlier
+rule that counted any contact point made a configuration's validity depend on what the
+checker had evaluated before. The floor top sits at $z=-0.034$~m, the lowest point of
+the base link, not at zero, and collisions between the floor and the two fixed base
+links are disabled; without a floor, planners routed links under the table. The
+checker tests an edge every 0.002 of the state space's 13.5~rad extent, about 8~mm at
+full reach, because a 0.005 step (about 19~mm) could pass through a 2~cm shelf panel.
+
+As an independent check we rebuilt each world in MuJoCo \cite{todorov2012mujoco}. On
+2{,}000 random configurations the flange position agreed to 0.0000~mm and the two
+engines agreed on validity in 97.2\% of cases; every disagreement was a configuration
+PyBullet called colliding and MuJoCo did not, all within 2~mm of contact. MuJoCo never
+found a collision that PyBullet missed. Fig.~\ref{fig:replay} shows a replayed path.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/shelf-00005-p007_BITstar.png}
+  \caption{A logged BIT* solution replayed in MuJoCo. The blue tube is the flange path;
+  grey and green spheres mark start and goal. BIT* needed 203~ms here, against 13.6~ms
+  for RRTConnect on the same problem.}
+  \label{fig:replay}
+\end{figure}
+
+\subsection{Scenes and problems}
+There are four scene families sized to the arm's reach: tables with 3--8 boxes, open
+shelf units with 1--3 boards, bins and fixtures. Obstacles stay at least 0.11~m from
+the base axis, since the base plate measures $\pm0.059\times\pm0.079$~m. Our first
+pilot, with random goal configurations in scenes that left 54--61\% of
+configurations free, was too easy to be useful: no problem went unsolved and none took
+more than 0.5~s. The final generator adds difficulty levels and places goals by inverse
+kinematics next to objects, with a forward-kinematics residual check.
+
+\subsection{Runs and labels}
+Each problem was solved by RRTConnect, RRT* \cite{karaman2011optimal}, BIT*
+\cite{gammell2015bitstar}, PRM \cite{kavraki1996prm} and KPIECE1
+\cite{sucan2008kpiece}, two repeats each, 5~s timeout, OMPL~2.0.1 default parameters,
+one core per run on an AMD Ryzen~7 8845HS with seven workers. The optimizing planners
+use an infinite cost threshold so they stop at their first solution, and only exact
+solutions count. OMPL is reseeded before every run with a seed derived from the
+problem and repeat, the same for all five planners, so each run can be reproduced and
+planners face the same random stream; PRM is the exception and is not reproducible
+from its seed. A problem is labelled \emph{unsolved} if none of its ten runs found a
+path. This is a timeout proxy, not a proof of infeasibility. Test scenes (20\% per
+family and difficulty level) were frozen by hash of the scene id before any planner
+ran, and the evaluation protocol was written down before the main run.
+
+The dataset has \NProblems{} problems (\NTrain{} training, \NTest{} test).
+\UnsolvedPct\% are unsolved; by family the rate is \UnsolvedTablePct\% (table),
+\UnsolvedShelfPct\% (shelf), \UnsolvedBinPct\% (bin) and \UnsolvedFixturePct\%
+(fixture). Among solvable problems RRTConnect was fastest on \WinsRRTC{} and BIT* on
+\WinsBIT{}.
+
+\section{Features}
+All features come from the scene file and the two joint vectors; nothing comes from a
+planner run. They are the obstacle count and volume, the joint-space distance between
+start and goal and its first-joint component, the share of 20 points on the straight
+start-goal line that collide, the share of 20 random perturbations ($\sigma=0.1$~rad)
+around each end that are free, the goal's smallest distance to a joint limit, the
+goal's manipulability $\sqrt{\det(JJ^\top)}$ from the flange's linear Jacobian, and
+the scene family as a one-hot code.
+
+The base-sweep test came from debugging the first pilot. Joint~1 cannot turn all the
+way round ($\pm2.93$~rad), so a tall box near the base that the upright arm cannot
+pass splits the free space into two regions with no path between them; in one pilot
+scene every unsolved problem had its start and goal on opposite sides of a single
+17~cm box 0.13~m from the base. The test checks three legs with the arm upright (all
+joints at zero except joint~1): start to upright, a sweep of joint~1 from the start
+angle to the goal angle (24 configurations), and upright to goal, about 44 collision
+checks in all. \SweepShareUnsolvedPct\% of unsolved problems have a blocked sweep. A
+clear sweep is reassuring (\SweepClearPct\% of \NSweepClear{} problems unsolved), but a
+blocked one is only a warning: \SweepBlockedPct\% of \NSweepBlocked{} such problems
+were unsolved, so most of them still have a path.
+
+Feature extraction took a median of \FeatMs~ms per problem, timed on the laptop with
+no planner runs in progress. We did not time it on the Raspberry Pi inside the arm.
+
+\section{Models (course units 1--4)}
+All model selection used only training scenes, with five-fold \texttt{GroupKFold}
+grouped by scene so that no scene appears in both a training and a validation fold.
+Scaling and resampling sit inside scikit-learn \cite{pedregosa2011sklearn}
+pipelines and are refit in every fold. The numbers in this section use all
+\UnitNProblems{} problems (\UnitNTest{} test) and all 17 features.
+
+\textit{Unit 1, preprocessing and imbalance.} Unsolved problems are the minority class.
+Class weighting and SMOTE \cite{chawla2002smote} gave similar F1 for logistic
+regression (\LRfone{} and \SMOTEfone{}), so the other models use class weights.
+
+\textit{Unit 2, classification and regression.} Table~\ref{tab:clf} compares five
+classifiers for ``no planner will solve this'', each tuned with \texttt{GridSearchCV}.
+The random forest was best (precision \RFprec, recall \RFrec). For planning time we
+regressed $\log_{10}$ of the solve time on solved runs. For RRTConnect a random forest
+reached a mean absolute error of \RRTCmaeRF{} decades, against \RRTCmaeLin{} for linear
+regression and \RRTCmaeBase{} for predicting the training median, which means its
+predictions are typically within a factor of \RRTCfactor{} of the true time. The
+linear model's $R^2$ on training data was \OLSRtwo. BIT* was the most predictable
+planner (\BITmaeRF{} against a baseline of \BITmaeBase).
+
+\begin{table}[t]
+  \centering
+  \caption{Predicting ``no planner solves it'' on test scenes (F1, positive class = unsolved)}
+  \label{tab:clf}
+  \begin{tabular}{lc}
+    \toprule
+    Model & F1 \\
+    \midrule
+    Logistic regression (class weights) & \LRfone \\
+    Logistic regression (SMOTE) & \SMOTEfone \\
+    $k$-nearest neighbours & \KNNfone \\
+    SVM, RBF kernel & \SVMfone \\
+    Decision tree & \DTfone \\
+    Random forest & \RFfone \\
+    MLP, multi-task (Unit 4) & \MLPfone \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textit{Unit 3, unsupervised structure.} The first two principal components explain
+only \PCAvarTwo\% of the standardised feature variance, and \PCAninety{} components
+are needed for 90\%. K-means with $k=\KmeansK$ chosen by silhouette score and a
+Gaussian mixture with $k=\GMMK$ chosen by BIC both produced clusters whose adjusted
+Rand index against the outcome (unsolved, or which planner won) was close to zero
+(\KmeansARI{} and \GMMARI). The outcome is not visible as natural groups in feature
+space, so it needs supervised models.
+
+\textit{Unit 4, neural network.} One MLP with two hidden layers (64 and 32 units)
+predicts six outputs at once: success for each of the five planners and ``unsolved''.
+With thresholds tuned on held-out training scenes it reached F1 \MLPfone{} for
+``unsolved'', slightly below the random forest.
+
+\section{Decision Rules}
+
+\subsection{Cost model}
+We score every policy with one rule. Let a policy run planner $p$ with time budget
+$b$ on a problem. If it solves the problem in time $t\le b$ the cost is $t$; if not,
+the cost is $b+R$, where $R=20$~s stands for one retry at the retry budget. Giving up
+costs $R$ if the problem was solvable and nothing if it was not. Learned policies also
+pay their feature and inference time. We arrived at this rule after rejecting two
+others. The first charged a failure on a solvable problem only the fastest time any
+planner had logged for it; both the tuned-cutoff baseline and our policy exploited
+that by failing on purpose after 0.02~s and collecting an oracle-quality retry. A
+second version had a bug that made giving up look cheaper than it was, which we caught
+because the saving moved the wrong way when we varied $R$. Both are recorded with
+dates in the project's pre-registration notes.
+
+\subsection{Expected-cost rule}
+For each planner a gradient-boosted classifier predicts $F_p(b)=P(T_p\le b)$ on the
+budget grid $b\in\{0.02,0.05,0.1,0.2,0.5,1,2,5\}$~s, constrained to increase with
+$b$; a second classifier predicts $u=P(\text{unsolved})$. Because every run has the
+same 5~s cap, $F_p(b)$ below 5~s is estimated without censoring bias. The rule takes
+the cheapest of
+\begin{align}
+  \text{give up:}\quad & R\,(1-u), \\
+  \text{run } p \text{ for } b:\quad & \mathbb{E}[\min(T_p,b)] + R\,(1-F_p(b)),
+\end{align}
+where $\mathbb{E}[\min(T_p,b)]$ is summed from $F_p$ over the grid. Inference takes
+\InfFullMs~ms on one core for the full rule and \InfGiveupMs~ms for the give-up model
+alone.
+
+\subsection{Probe, then decide}
+The probe rule runs RRTConnect for $b_0$ seconds first. If it solves the problem, no
+features are computed at all. Otherwise it computes features, estimates the chance
+that the problem is solvable given that the probe failed, and either gives up or lets
+the same run continue to 5~s. The probe length $b_0=\ProbeS$~s was chosen from
+$\{0.05,0.1,0.2,0.5\}$~s on training scenes with out-of-fold models.
+
+\section{Results}
+
+Table~\ref{tab:main} gives the cost of each policy on the \NTest{} test problems.
+
+\begin{table}[t]
+  \centering
+  \caption{Planning cost per 100 test problems (seconds of CPU, lower is better).
+  Closed gap = share of the distance from always-RRTConnect to the oracle with perfect
+  give-up that a policy recovers.}
+  \label{tab:main}
+  \begin{tabular}{lrr}
+    \toprule
+    Policy & Cost & Closed gap \\
+    \midrule
+    Always RRTConnect (single best planner) & \SBSCost & 0.00 \\
+    All five in parallel (core-seconds) & \ParallelCost & -- \\
+    Learned planner choice & \ChoiceCost & -- \\
+    Learned planner, budget and give-up & \FullCost & -- \\
+    Learned give-up, otherwise RRTConnect & \GiveupCost & \GiveupGap \\
+    Probe \ProbeS~s, then decide & \ProbeCost & \ProbeGap \\
+    Oracle planner & \VBSCost & -- \\
+    Oracle planner with perfect give-up & \VBSGiveupCost & 1.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textit{Picking a planner does not pay.} The oracle that always picks the best
+planner costs \VBSCost{}~s per 100 problems against \SBSCost{}~s for always-RRTConnect,
+so even perfect selection is worth only \OracleChoicePct\%. Our learned choice cost \ChoiceCost{}~s
+(95\% interval for the saving \ChoiceCIlo{} to \ChoiceCIhi{}~s per 100 problems, so no
+evidence of a gain). A GNN selector in the style of \cite{odense2022gnn}, our own
+re-implementation, chose RRTConnect for \GNNPickRRTC{} of \NTest{} test problems and
+cost \GNNCost{}~s per 100 problems with its \GNNInfMs~ms inference charged
+(\GNNFreeCost{}~s without). That is a real saving, \GNNSave{}~s per 100 problems with
+an interval of \GNNCIlo--\GNNCIhi, but probing and giving up saved \ProbeSave{}~s.
+
+\textit{Giving up pays.} The give-up model alone cost \GiveupCost{}~s
+(\GiveupSavePct\% less than always-RRTConnect; 95\% interval for the saving
+\GiveupCIlo{}--\GiveupCIhi{}~s per 100 problems) while abandoning \GiveupAbandonPct\%
+of solvable problems, each charged 20~s. Probing first was cheaper still at
+\ProbeCost{}~s (\ProbeSavePct\% less, interval \ProbeCIlo--\ProbeCIhi), and needed
+features on only \ProbeFeatShare\% of runs.
+
+\textit{Sensitivity and unseen families.} Because $R$ drives the result, we re-scored the give-up policy with
+$R$ = 5, 10, 20 and 40~s, letting the rule use the same $R$ it is scored with. The
+saving was \SensFive\%, \SensTen\%, \SensTwenty\% and \SensForty\%, and the lower end of
+its 95\% interval stayed above zero in every case (smallest lower bound
+\SensFiveCIlo{}~s per 100 problems at $R=5$~s). Trained without one family and tested
+on that family, the give-up policy saved \LofoTable\% on tables (interval
+\LofoTableCIlo--\LofoTableCIhi), \LofoShelf\% on shelves (\LofoShelfCIlo--\LofoShelfCIhi),
+\LofoBin\% on bins (\LofoBinCIlo--\LofoBinCIhi) and \LofoFixture\% on fixtures
+(\LofoFixtureCIlo--\LofoFixtureCIhi), with \LofoBinN{} test problems per family. Only
+the bin interval includes zero.
+
+\textit{A metric that disagrees.} Under the standard PAR10 score, which counts a
+give-up as an unsolved run at ten times the timeout, the give-up policy scores
+\GiveupParten{} against \SBSParten{} for always-RRTConnect: worse. PAR10 has no notion
+of a cheap, correct refusal, so it cannot reward the behaviour we are after; we report
+it because the algorithm-selection literature uses it.
+
+\textit{Restarts.} Restarting a heavy-tailed planner is the classic answer to long
+runs \cite{wedge2008heavy,luby1993speedup}, so we compared against it on a separate
+subset of \RestartN{} test problems solved \RestartRuns{} times each by RRTConnect.
+The cost of a restart schedule follows exactly from those empirical runs. A fixed
+\RestartFixedS~s cutoff and a Luby schedule with a \RestartLubyS~s unit, both tuned on
+training scenes, cost \RestartFixedCost{} and \RestartLubyCost{}~s per 100 problems
+against \RestartSingleCost{} for one 5~s run (savings of \RestartFixedPct\% and
+\RestartLubyPct\%). Restarts cannot help when there is no path: every restart on an
+impossible move is another failed attempt. The learned give-up rule with a single run
+cost \RestartGiveupCost{}~s (\RestartGiveupPct\% saved), and putting Luby restarts
+behind it cost \RestartGiveupLubyCost{}~s (\RestartGiveupLubyPct\%).
+
+\section{Limitations}
+\textit{The label is a proxy.} ``Unsolved'' means ten 5~s runs failed. Some of these
+problems have a path that a longer run finds, and giving up on them is then a real
+loss. A 20~s retry stage ran five planners once more on each of the \RetryN{} unsolved
+problems and solved \RetryRescued{} of them (\RetryRescuedPct\%), so most of the label
+holds, but not all of it; \UnsolvedAfterRetryPct\% of all problems stayed unsolved.
+
+\textit{The cost model is ours.} The 20~s retry charge is an upper bound on what a
+failed attempt costs, and it decides how much giving up is worth. The sensitivity sweep
+shows the saving survives $R$ from 5 to 40~s, but a robot with a different recovery
+behaviour would see a different number.
+
+\textit{Single robot, simulation, one machine.} All timings come from one laptop CPU, in
+simulation, with OMPL default parameters. Planner times on the Raspberry Pi will be
+several times longer, and tuned planners might change which one wins. The only check
+against the real arm is geometric. A separate project logged \ArmStates{} joint readings
+on the physical myCobot during hand-guided teaching, giving \ArmPoses{} distinct poses;
+our collision model accepts \ArmFreePct\% of them and finds \ArmOutLimits{} outside the
+joint limits, so it does not reject poses the real arm reaches. That data covers
+joint~1 only from \ArmJointOneLo\textdegree{} to \ArmJointOneHi\textdegree{}, far from
+the $\pm$168\textdegree{} limit behind the base-sweep result, which we have not tested
+on hardware.
+
+\textit{What the base-sweep test misses.} It only looks at joint~1 with the arm upright.
+Problems blocked by obstacles that the upright arm clears, or that are reachable only by
+a route that is not upright, are not flagged.
+
+\section{Conclusion}
+On this arm the useful question is not which planner to run but whether to run one
+at all. A perfect planner choice is worth \OracleChoicePct\%; giving up on moves that look hopeless,
+after a \ProbeS~s RRTConnect probe, is worth \ProbeSavePct\% on our test scenes after
+paying for every millisecond of feature and model time. The give-up model's most
+important feature is one cheap geometric test that targets how this arm's free space
+splits apart, which suggests that for other arms the first step is to find their equivalent mechanism
+rather than to train a larger model. What remains is hardware: time the rule on the
+Raspberry Pi and confirm the joint~1 limit on the real arm.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
