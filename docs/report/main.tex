@@ -234,10 +234,17 @@ The dataset has \NProblems{} problems (\NTrain{} training, \NTest{} test).
 All features come from the scene file and the two joint vectors; nothing comes from a
 planner run. They are the obstacle count and volume, the joint-space distance between
 start and goal and its first-joint component, the share of 20 points on the straight
-start-goal line that collide, the share of 20 random perturbations ($\sigma=0.1$~rad)
-around each end that are free, the goal's smallest distance to a joint limit, the
-goal's manipulability $\sqrt{\det(JJ^\top)}$ from the flange's linear Jacobian, and
-the scene family as a one-hot code.
+start-goal line that collide, the share of 20 random perturbations (Gaussian,
+standard deviation $\sigma=0.1$~rad per joint) around each end that are free, the goal's
+smallest distance to a joint limit, the goal's manipulability, and the scene family as a
+one-hot code. The point counts and $\sigma$ are fixed settings of our feature code
+(\texttt{src/features/cheap.py}), set before training. Manipulability is
+\begin{equation}
+  w = \sqrt{\det\!\left(J J^\top\right)},
+\end{equation}
+where $J$ is the $3\times6$ Jacobian that maps the six joint velocities to the linear
+velocity of the flange at the goal configuration. In words: $w$ is large when small joint
+motions can move the hand in every direction, and zero at a singular pose.
 
 The base-sweep test came from debugging the first pilot. Joint~1 cannot turn all the
 way round ($\pm2.93$~rad), so a tall box near the base that the upright arm cannot
@@ -254,7 +261,7 @@ were unsolved, so most of them still have a path.
 Feature extraction took a median of \FeatMs~ms per problem, timed on the laptop with
 no planner runs in progress. We did not time it on the Raspberry Pi inside the arm.
 
-\section{Models (course units 1--4)}
+\section{Models (course units 1--4)}\label{sec:models}
 All model selection used only training scenes, with five-fold \texttt{GroupKFold}
 grouped by scene so that no scene appears in both a training and a validation fold.
 Scaling and resampling sit inside scikit-learn \cite{pedregosa2011sklearn}
@@ -265,7 +272,7 @@ pipelines and are refit in every fold. The numbers in this section use all
 Class weighting and SMOTE \cite{chawla2002smote} gave similar F1 for logistic
 regression (\LRfone{} and \SMOTEfone{}), so the other models use class weights.
 
-\textit{Unit 2, classification and regression.} Table~\ref{tab:clf} compares five
+\textit{Unit 2, classification and regression.} Table~\ref{tab:clf} in Section~\ref{sec:results} compares five
 classifiers for ``no planner will solve this'', each tuned with \texttt{GridSearchCV}.
 The random forest was best (precision \RFprec, recall \RFrec). For planning time we
 regressed $\log_{10}$ of the solve time on solved runs. For RRTConnect a random forest
@@ -274,25 +281,6 @@ regression and \RRTCmaeBase{} for predicting the training median, which means it
 predictions are typically within a factor of \RRTCfactor{} of the true time. The
 linear model's $R^2$ on training data was \OLSRtwo. BIT* was the most predictable
 planner (\BITmaeRF{} against a baseline of \BITmaeBase).
-
-\begin{table}[t]
-  \centering
-  \caption{Predicting ``no planner solves it'' on test scenes (F1, positive class = unsolved)}
-  \label{tab:clf}
-  \begin{tabular}{lc}
-    \toprule
-    Model & F1 \\
-    \midrule
-    Logistic regression (class weights) & \LRfone \\
-    Logistic regression (SMOTE) & \SMOTEfone \\
-    $k$-nearest neighbours & \KNNfone \\
-    SVM, RBF kernel & \SVMfone \\
-    Decision tree & \DTfone \\
-    Random forest & \RFfone \\
-    MLP, multi-task (Unit 4) & \MLPfone \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
 \textit{Unit 3, unsupervised structure.} The first two principal components explain
 only \PCAvarTwo\% of the standardised feature variance, and \PCAninety{} components
@@ -311,10 +299,13 @@ With thresholds tuned on held-out training scenes it reached F1 \MLPfone{} for
 
 \subsection{Cost model}
 We score every policy with one rule. Let a policy run planner $p$ with time budget
-$b$ on a problem. If it solves the problem in time $t\le b$ the cost is $t$; if not,
-the cost is $b+R$, where $R=20$~s stands for one retry at the retry budget. Giving up
-costs $R$ if the problem was solvable and nothing if it was not. Learned policies also
-pay their feature and inference time. We arrived at this rule after rejecting two
+$b$ (seconds) on a problem, and let $t$ be the time the run needed. If it solves the
+problem with $t\le b$ the cost is $t$; if not, the cost is $b+R$, where $R=20$~s is the
+cost of one retry. $R$ equals the retry time limit fixed in our generation settings
+(\texttt{configs/generation\_v1.json}) before any data was produced. Giving up costs $R$
+if the problem was solvable and nothing if it was not. Learned policies also pay their
+feature and inference time. In words: every second of planning counts, and a wrong
+give-up or a failed run is charged one retry. We arrived at this rule after rejecting two
 others. The first charged a failure on a solvable problem only the fastest time any
 planner had logged for it; both the tuned-cutoff baseline and our policy exploited
 that by failing on purpose after 0.02~s and collecting an oracle-quality retry. A
@@ -323,16 +314,21 @@ because the saving moved the wrong way when we varied $R$. Both are recorded wit
 dates in the project's pre-registration notes.
 
 \subsection{Expected-cost rule}
-For each planner a gradient-boosted classifier predicts $F_p(b)=P(T_p\le b)$ on the
-budget grid $b\in\{0.02,0.05,0.1,0.2,0.5,1,2,5\}$~s, constrained to increase with
-$b$; a second classifier predicts $u=P(\text{unsolved})$. Because every run has the
-same 5~s cap, $F_p(b)$ below 5~s is estimated without censoring bias. The rule takes
-the cheapest of
+Let $T_p$ be the (random) time planner $p$ needs on a problem. For each planner a
+gradient-boosted classifier predicts $F_p(b)=P(T_p\le b)$, the chance that $p$ finishes
+within budget $b$, on the grid $b\in\{0.02,0.05,0.1,0.2,0.5,1,2,5\}$~s, constrained to
+increase with $b$; the grid spans our 5~s timeout in roughly doubling steps. A second
+classifier predicts $u=P(\text{unsolved})$, the chance that no planner solves the
+problem. Because every run has the same 5~s cap, $F_p(b)$ below 5~s is estimated
+without censoring bias. The rule takes the cheapest of
 \begin{align}
   \text{give up:}\quad & R\,(1-u), \\
   \text{run } p \text{ for } b:\quad & \mathbb{E}[\min(T_p,b)] + R\,(1-F_p(b)),
 \end{align}
-where $\mathbb{E}[\min(T_p,b)]$ is summed from $F_p$ over the grid. Inference takes
+where $\mathbb{E}[\min(T_p,b)]$, the expected time actually spent, is summed from
+$F_p$ over the grid. In words: giving up costs a retry only if a path existed, while
+running costs the time spent plus a retry if the run fails; the rule picks whichever is
+expected to be cheaper. Inference takes
 \InfFullMs~ms on one core for the full rule and \InfGiveupMs~ms for the give-up model
 alone.
 
@@ -340,14 +336,20 @@ alone.
 The probe rule runs RRTConnect for $b_0$ seconds first. If it solves the problem, no
 features are computed at all. Otherwise it computes features, estimates the chance
 that the problem is solvable given that the probe failed, and either gives up or lets
-the same run continue to 5~s. The probe length $b_0=\ProbeS$~s was chosen from
+the same run continue to 5~s. It gives up when $R\,q < \mathbb{E}[\min(T,5)-b_0 \mid T>b_0]
++ R\,P(T>5 \mid T>b_0)$, where $T$ is RRTConnect's time and $q$ is the predicted chance
+that the problem is solvable given that the probe failed. In words: give up when the
+expected loss from giving up is smaller than the expected cost of waiting. The probe
+length $b_0=\ProbeS$~s was chosen from
 $\{0.05,0.1,0.2,0.5\}$~s on training scenes with out-of-fold models.
 
-\section{Results}
+\section{Results}\label{sec:results}
 
-Table~\ref{tab:main} gives the cost of each policy on the \NTest{} test problems.
+Table~\ref{tab:main} gives the cost of each policy on the \NTest{} test problems, in
+seconds of CPU time per 100 problems, and Table~\ref{tab:clf} the classifiers of
+Section~\ref{sec:models}.
 
-\begin{table}[t]
+\begin{table}[H]
   \centering
   \caption{Planning cost per 100 test problems (seconds of CPU, lower is better).
   Closed gap = share of the distance from always-RRTConnect to the oracle with perfect
@@ -365,6 +367,25 @@ Table~\ref{tab:main} gives the cost of each policy on the \NTest{} test problems
     Probe \ProbeS~s, then decide & \ProbeCost & \ProbeGap \\
     Oracle planner & \VBSCost & -- \\
     Oracle planner with perfect give-up & \VBSGiveupCost & 1.00 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[H]
+  \centering
+  \caption{Predicting ``no planner solves it'' on test scenes (F1, positive class = unsolved)}
+  \label{tab:clf}
+  \begin{tabular}{lc}
+    \toprule
+    Model & F1 \\
+    \midrule
+    Logistic regression (class weights) & \LRfone \\
+    Logistic regression (SMOTE) & \SMOTEfone \\
+    $k$-nearest neighbours & \KNNfone \\
+    SVM, RBF kernel & \SVMfone \\
+    Decision tree & \DTfone \\
+    Random forest & \RFfone \\
+    MLP, multi-task (Unit 4) & \MLPfone \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -430,13 +451,19 @@ behaviour would see a different number.
 \textit{Single robot, simulation, one machine.} All timings come from one laptop CPU, in
 simulation, with OMPL default parameters. Planner times on the Raspberry Pi will be
 several times longer, and tuned planners might change which one wins. The only check
-against the real arm is geometric. A separate project logged \ArmStates{} joint readings
-on the physical myCobot during hand-guided teaching, giving \ArmPoses{} distinct poses;
-our collision model accepts \ArmFreePct\% of them and finds \ArmOutLimits{} outside the
-joint limits, so it does not reject poses the real arm reaches. That data covers
-joint~1 only from \ArmJointOneLo\textdegree{} to \ArmJointOneHi\textdegree{}, far from
-the $\pm$168\textdegree{} limit behind the base-sweep result, which we have not tested
-on hardware.
+against the real arm is geometric. We logged \ArmStates{} joint readings (\ArmMinutes{} minutes)
+on the physical myCobot over two lab days: hand-guided teaching on 21 Nov and a vision
+pick-and-place session (single picks, towers, rows, a square) on 4 Dec. They give \ArmPoses{}
+distinct poses (\ArmPosesNov{} and \ArmPosesDec{}). Our collision model accepts
+\ArmFreePct\% of them and finds \ArmOutLimits{} outside the joint limits, so it does not reject
+poses the real arm reaches. We also took the \RealMoves{} moves between places where the arm
+stood still and ran the first step of our rule on each, with only the table in the scene. The
+\ProbeS~s RRTConnect probe solved all \RealMovesSolved{} (median \RealProbeMs~ms, longest
+\RealProbeMaxMs~ms), so the rule gave up on none of them, and the base-sweep test flagged
+\RealSweepBlocked{}. In words: on moves the real arm made, the rule never refused a move it should have done.
+These are easy moves, though, and the logs cover joint~1 only from
+\ArmJointOneLo\textdegree{} to \ArmJointOneHi\textdegree{}, short of the $\pm$168\textdegree{}
+limit behind the base-sweep result, which we have not tested on hardware.
 
 \textit{What the base-sweep test misses.} It only looks at joint~1 with the arm upright.
 Problems blocked by obstacles that the upright arm clears, or that are reachable only by

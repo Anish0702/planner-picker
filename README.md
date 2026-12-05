@@ -35,9 +35,14 @@ myCobot 280 Pi, which plans on one Raspberry Pi core with no GPU, that wasted ti
 - Picking the best planner, which is what earlier learned selectors do, is worth little here.
   A perfect planner choice would save only 9%, and a GNN selector in the style of prior work
   picked RRTConnect for 1,894 of the 2,000 problems and saved 0.8%.
+- Real-arm check: 161,035 joint readings logged on the physical arm (21 Nov and 4 Dec 2026)
+  give 11,412 distinct poses, and our collision model accepts all of them. The 0.5 s RRTConnect
+  try solved all 188 real moves between stops (median 8.5 ms), so the rule never gave up on a
+  move the real arm made. The base joint only covered -33 to 64 degrees, so its 168 degree
+  limit is still untested.
 
 Every number in the report and slides is generated from `results/*.json` by
-`scripts/24_report_numbers.py` and `deck/build_deck.js`; none are typed by hand.
+`scripts/24_report_numbers.py` and `deck/build_submission.js`; none are typed by hand.
 
 ## Running it
 
@@ -53,6 +58,9 @@ python scripts/06_run_batch.py          # solve with all five planners (long)
 python scripts/17_build_dataset.py      # features and labels
 python scripts/18_models_and_eval.py    # Unit 1-4 models
 python scripts/19_budget_eval.py        # decision rule and baselines
+python scripts/25b_export_real_arm_csv.py <log folder>  # real-arm joint logs -> data/real_arm
+python scripts/25_real_arm_pose_check.py   # real poses through our collision model
+python scripts/27_real_moves_probe.py      # real moves through the 0.5 s probe
 python scripts/24_report_numbers.py     # numbers.tex for the report
 pytest tests/
 ```

@@ -1,16 +1,38 @@
 {
- "n_joint_states": 58071,
- "n_distinct_poses": 3158,
+ "n_joint_states": 161035,
+ "n_distinct_poses": 11412,
  "n_outside_limits": 0,
- "n_free": 3158,
+ "n_free": 11412,
  "n_self": 0,
  "n_floor": 0,
  "n_waypoints": 5,
  "n_waypoints_free": 5,
  "joint1_range_deg": [
-  -28.500000000000004,
-  4.6000000000000005
+  -33.0,
+  64.2
  ],
- "duration_min": 56.93049791256587,
- "source": "SmolVLA project lab logs, 21 Nov 2026 (~/lab_logs/bags/lab_0912, lab_0914)"
+ "duration_min": 158.91779791116713,
+ "per_day": {
+  "2026-11-21": {
+   "what": "hand-guided teaching and replay",
+   "n_joint_states": 58071,
+   "n_distinct_poses": 3158,
+   "minutes": 56.9,
+   "joint1_range_deg": [
+    -28.5,
+    4.6
+   ]
+  },
+  "2026-12-04": {
+   "what": "vision pick-and-place (picks, towers, rows, square)",
+   "n_joint_states": 102964,
+   "n_distinct_poses": 8254,
+   "minutes": 102.0,
+   "joint1_range_deg": [
+    -33.0,
+    64.2
+   ]
+  }
+ },
+ "source": "lab logs from the physical myCobot 280 Pi, 21 Nov and 4 Dec 2026"
 }
