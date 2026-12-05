@@ -99,3 +99,16 @@ Yes. PyBullet checks collisions for all data. MuJoCo is only used for replay vid
 
 **Where is the code?**
 github.com/Anish0702/planner-picker. It has the code, data pipeline, report and slides.
+
+## Showing the data (Team3_Dataset_and_Results.xlsx)
+
+Open the sheets in this order when sir asks for the dataset:
+1. **Dataset**: 10,000 rows, one per move. Point at the coloured column groups: ID, input (start and goal angles), the 17 features, planner results, labels. Filter `unsolved = 1` to show the never-solved moves.
+2. **Data_dictionary**: what each column means.
+3. **Features**: how each feature is computed, its importance, and its average for solved vs never-solved moves. `base_sweep_blocked` is 0.39 on solved moves and 0.87 on never-solved ones.
+4. **Models**: M1 to M15, which course unit, target column, settings.
+5. **Results**: model scores (part A), then seconds per 100 moves for every rule (part D).
+6. **Comparison**: always-RRTConnect, all 5 in parallel, the GNN picker from [1], restarts from [10], and where ours loses.
+7. **Real_arm**: the 4 Dec lab data.
+
+The Summary sheet's numbers are Excel formulas over the Dataset sheet, so sir can click a cell and see where it comes from.
