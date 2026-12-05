@@ -20,7 +20,7 @@ OUT.mkdir(parents=True, exist_ok=True)
 NUM = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^}]*)\}",
                       (ROOT / "docs/report/numbers.tex").read_text(encoding="utf8")))
 
-NAVY, BLUE, LIGHT, GREY, INK = "#1F3864", "#2E75B6", "#DEEAF6", "#A6A6A6", "#262626"
+NAVY, BLUE, LIGHT, GREY, INK = "#C55A11", "#ED7D31", "#FBE5D6", "#A6A6A6", "#262626"   # orange theme
 plt.rcParams.update({"font.family": "Calibri", "font.size": 14})
 
 

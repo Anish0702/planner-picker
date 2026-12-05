@@ -102,13 +102,17 @@ github.com/Anish0702/planner-picker. It has the code, data pipeline, report and 
 
 ## Showing the data (Team3_Dataset_and_Results.xlsx)
 
-Open the sheets in this order when sir asks for the dataset:
-1. **Dataset**: 10,000 rows, one per move. Point at the coloured column groups: ID, input (start and goal angles), the 17 features, planner results, labels. Filter `unsolved = 1` to show the never-solved moves.
-2. **Data_dictionary**: what each column means.
-3. **Features**: how each feature is computed, its importance, and its average for solved vs never-solved moves. `base_sweep_blocked` is 0.39 on solved moves and 0.87 on never-solved ones.
+The orange tabs are the main story, in order. The grey tabs are extra detail.
+1. **README**: the idea and the result in one line each.
+2. **Dataset**: 10,000 rows, one per move. Point at the coloured column groups: ID, input (start and goal angles), the 17 features, planner results, label. Filter `unsolved = 1` to show the never-solved moves.
+3. **Features**: what question each feature answers, how it is computed, its weight in the model, and its average for solved vs never-solved moves. `base_sweep_blocked` is 0.39 on solved moves and 0.87 on never-solved ones. The bottom table shows where the features are used.
 4. **Models**: M1 to M15, which course unit, target column, settings.
-5. **Results**: model scores (part A), then seconds per 100 moves for every rule (part D).
-6. **Comparison**: always-RRTConnect, all 5 in parallel, the GNN picker from [1], restarts from [10], and where ours loses.
-7. **Real_arm**: the 4 Dec lab data.
+5. **Results**: A. can we predict never-solved moves (M1-M7, best F1 0.67), B. seconds per 100 moves for every rule (528 s down to 266 s).
+6. **Comparison**: head-to-head with always-RRTConnect, all 5 in parallel, the GNN picker, restarts; where ours loses; the published papers.
+7. **Real_arm**: the two lab days.
 
-The Summary sheet's numbers are Excel formulas over the Dataset sheet, so sir can click a cell and see where it comes from.
+Grey tabs: Summary (Excel formulas over the Dataset sheet, so sir can click a cell and see where it comes from), Data_dictionary, More_results (per-planner results, clustering, retry-cost check, unseen workcell types, restarts), Planner_runs (all 100,000 runs).
+
+## Saying the 98% point clearly (slide 13)
+
+"Put the arm upright and turn only the base. Of every 100 moves no planner could solve, 98 had that turn blocked. When the turn was clear, 99 of 100 moves were solved. But a blocked turn is only a warning: 71 of 100 blocked moves still had a path. So the model uses it together with the other features instead of giving up on it alone."

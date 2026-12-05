@@ -65,23 +65,19 @@ k\_prakash@blr.amrita.edu\par}
 \maketitle
 
 \begin{abstract}
-A sampling-based motion planner cannot tell an impossible move from a slow one, so a
-robot that asks for an impossible move waits out the full timeout and then usually
-retries. On a CPU-only arm like the myCobot 280 Pi, where the planner gets one core,
-that waste adds up. We built a simulated dataset of planning problems for this arm
-in four kinds of workcell, solved each one with five OMPL planners twice, and trained
-cheap models that look at a problem for a few milliseconds before planning starts.
-The models predict, for each planner, how likely it is to solve the problem within a
-given time, and whether any planner will solve it at all. A decision rule then runs
-RRTConnect for \ProbeS{}~s and, only if that fails, computes features and either
-gives up or lets the run continue. Charged for its own feature and inference time,
-this rule cut total planning cost by \ProbeSavePct\% against always running
-RRTConnect on \NTest{} held-out test problems (95\% scene-bootstrap interval for the
-saving: \ProbeCIlo--\ProbeCIhi{}~s per 100 problems). Picking the planner, which is
-what earlier learned selectors do, is worth little on our data: a perfect planner
-choice was worth only \OracleChoicePct\% here, and a graph-neural-network selector in
-the style of prior work chose RRTConnect for \GNNPickRRTC{} of \NTest{} test problems
-and saved \GNNSavePct\%.
+A motion planner cannot tell an impossible move from a slow one. It keeps searching
+until its time limit runs out, and the robot then usually retries. On a CPU-only arm
+such as the myCobot 280 Pi, that waste adds up. We simulated \NProblems{} moves of this
+arm in four kinds of workcell and ran five OMPL planners on each. \UnsolvedPct\% of the
+moves were never solved. From each move we compute 17 cheap features in about
+\FeatMs~ms, before any planning starts. One feature does most of the work: can the
+upright arm turn its base from the start angle to the goal angle? \SweepShareUnsolvedPct{}
+of every 100 never-solved moves failed this test, while 99 of every 100 moves that passed
+it were solved. Our rule tries RRTConnect for \ProbeS~s. If that fails, a random forest on
+the features decides whether to give up. Counting its own feature and model time, the
+rule cut planning time from \SBSCost{}~s to \ProbeCost{}~s per 100 test moves, a
+\ProbeSavePct\% saving against always running RRTConnect. Choosing a better planner, the
+usual learned approach, was worth only \OracleChoicePct\% even with perfect hindsight.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -118,10 +114,10 @@ This report makes four claims, each of which our data could have refuted:
 choice is only \OracleChoicePct\% cheaper than always using RRTConnect. Our selector
 shows no gain, and a GNN selector in the style of \cite{odense2022gnn} saves
 \GNNSavePct\% with inference charged, against \ProbeSavePct\% for giving up.
-\item A cheap test aimed at the main failure mechanism, whether the upright arm can
-rotate its base from the start angle to the goal angle, separates likely-impossible
-moves: when the whole upright route is clear, \RouteFreePct\% of \NRouteFree{} problems
-were unsolvable; when the base sweep is blocked, \SweepBlockedPct\% were.
+\item One cheap geometric test flags almost all impossible moves: put the arm upright
+and turn only its base from the start angle to the goal angle. \SweepShareUnsolvedPct{}
+of every 100 never-solved moves had this turn blocked. When the turn was clear, 99 of
+100 moves were solved.
 \item Giving up on predicted-hopeless moves saves \GiveupSavePct\% of planning cost,
 and probing with RRTConnect first saves \ProbeSavePct\%, net of all overhead, with the
 saving above zero for every retry cost we tried (5 to 40~s).
@@ -165,6 +161,11 @@ the oracle \cite{lindauer2019competitions}. We borrow their evaluation and expor
 data in ASlib format.
 
 \section{Dataset}
+
+One data point is one move: a workcell, a start pose and a goal pose of the six joints.
+For each move we store its 17 features, the result and time of every planner run, and
+the label \emph{unsolved} (no run found a path). The sections below say how the
+collision model, the workcells and the runs were built.
 
 \subsection{Robot and collision checking}
 The arm's kinematics come from Elephant Robotics' \texttt{mycobot\_280\_pi} URDF.
@@ -231,8 +232,10 @@ The dataset has \NProblems{} problems (\NTrain{} training, \NTest{} test).
 \WinsBIT{}.
 
 \section{Features}
-All features come from the scene file and the two joint vectors; nothing comes from a
-planner run. They are the obstacle count and volume, the joint-space distance between
+Table~\ref{tab:feat} lists the 17 features in four groups. All of them come from the
+scene file and the two joint vectors; nothing comes from a planner run, so the features
+carry no information about the answer that a planner could not know in advance. In
+detail they are the obstacle count and volume, the joint-space distance between
 start and goal and its first-joint component, the share of 20 points on the straight
 start-goal line that collide, the share of 20 random perturbations (Gaussian,
 standard deviation $\sigma=0.1$~rad per joint) around each end that are free, the goal's
@@ -246,6 +249,23 @@ where $J$ is the $3\times6$ Jacobian that maps the six joint velocities to the l
 velocity of the flange at the goal configuration. In words: $w$ is large when small joint
 motions can move the hand in every direction, and zero at a singular pose.
 
+\begin{table}[t]
+  \centering
+  \caption{The 17 features, measured before planning. Weight = share of the random
+  forest's importance for predicting ``never solved''.}
+  \label{tab:feat}
+  \begin{tabular}{p{1.35cm}p{4.6cm}r}
+    \toprule
+    Group & Features & Weight \\
+    \midrule
+    Scene & box count, box volume, workcell type (4 one-hot) & 8\% \\
+    Move size & joint distance, base-turn distance, goal margin to limits, manipulability & 26\% \\
+    Collision checks & share of the straight line blocked, free space around start and around goal & 27\% \\
+    Base turn & base sweep blocked, start-to-upright blocked, upright-to-goal blocked, whole upright route free & 40\% \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
 The base-sweep test came from debugging the first pilot. Joint~1 cannot turn all the
 way round ($\pm2.93$~rad), so a tall box near the base that the upright arm cannot
 pass splits the free space into two regions with no path between them; in one pilot
@@ -253,10 +273,16 @@ scene every unsolved problem had its start and goal on opposite sides of a singl
 17~cm box 0.13~m from the base. The test checks three legs with the arm upright (all
 joints at zero except joint~1): start to upright, a sweep of joint~1 from the start
 angle to the goal angle (24 configurations), and upright to goal, about 44 collision
-checks in all. \SweepShareUnsolvedPct\% of unsolved problems have a blocked sweep. A
-clear sweep is reassuring (\SweepClearPct\% of \NSweepClear{} problems unsolved), but a
-blocked one is only a warning: \SweepBlockedPct\% of \NSweepBlocked{} such problems
-were unsolved, so most of them still have a path.
+checks in all. Three numbers summarise what it tells us:
+\begin{itemize}
+\item \SweepShareUnsolvedPct{} of every 100 never-solved moves have a blocked sweep;
+\item when the sweep is clear, 99 of 100 moves are solved (\SweepClearPct\% of
+\NSweepClear{} unsolved);
+\item when it is blocked, 71 of 100 moves still have a path (\SweepBlockedPct\% of
+\NSweepBlocked{} unsolved).
+\end{itemize}
+In words: a clear sweep means ``go ahead''; a blocked sweep is only a warning, so the
+test alone cannot decide to give up. The model combines it with the other features.
 
 Feature extraction took a median of \FeatMs~ms per problem, timed on the laptop with
 no planner runs in progress. We did not time it on the Raspberry Pi inside the arm.
@@ -305,13 +331,10 @@ cost of one retry. $R$ equals the retry time limit fixed in our generation setti
 (\texttt{configs/generation\_v1.json}) before any data was produced. Giving up costs $R$
 if the problem was solvable and nothing if it was not. Learned policies also pay their
 feature and inference time. In words: every second of planning counts, and a wrong
-give-up or a failed run is charged one retry. We arrived at this rule after rejecting two
-others. The first charged a failure on a solvable problem only the fastest time any
-planner had logged for it; both the tuned-cutoff baseline and our policy exploited
-that by failing on purpose after 0.02~s and collecting an oracle-quality retry. A
-second version had a bug that made giving up look cheaper than it was, which we caught
-because the saving moved the wrong way when we varied $R$. Both are recorded with
-dates in the project's pre-registration notes.
+give-up or a failed run is charged one retry. This rule replaced two earlier ones. The
+first could be gamed: a policy could fail on purpose after 0.02~s and collect a cheap,
+perfect retry. The second had a bug that made giving up look cheaper than it was. Both
+are recorded, with dates, in the project's pre-registration notes.
 
 \subsection{Expected-cost rule}
 Let $T_p$ be the (random) time planner $p$ needs on a problem. For each planner a
@@ -345,7 +368,8 @@ $\{0.05,0.1,0.2,0.5\}$~s on training scenes with out-of-fold models.
 
 \section{Results}\label{sec:results}
 
-Table~\ref{tab:main} gives the cost of each policy on the \NTest{} test problems, in
+In short: giving up on hopeless moves roughly halved planning time, while picking a
+better planner barely changed it. Table~\ref{tab:main} gives the cost of each policy on the \NTest{} test problems, in
 seconds of CPU time per 100 problems, and Table~\ref{tab:clf} the classifiers of
 Section~\ref{sec:models}.
 

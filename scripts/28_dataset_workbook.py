@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TMP = ROOT / "data" / "dev" / "xl"
-OUT = ROOT / "submission" / "Team3_Dataset_and_Results.xlsx"
+OUT = Path(__import__("os").environ.get("XL_OUT", ROOT / "submission" / "Team3_Dataset_and_Results.xlsx"))
 PLANNERS = ["RRTConnect", "RRTstar", "BITstar", "PRM", "KPIECE1"]
 
 
@@ -66,8 +66,8 @@ FEATURES = [
 ]
 USED_IN = "Never-solved classifiers (M1-M7), success and time models (M8-M9), clustering (M10-M11), MLP (M12), decision rule (M13-M15)"
 
-NAVY, BLUE, LIGHT, PALE, WHITE = "1F3864", "2E75B6", "DEEAF6", "F2F6FB", "FFFFFF"
-GROUP_FILL = {"ID": "D9D9D9", "Input": "FFF2CC", "Feature": "DEEAF6", "Planner results": "E2EFDA", "Label": "FCE4D6"}
+NAVY, BLUE, LIGHT, PALE, WHITE = "C55A11", "C55A11", "FBE5D6", "FEF6F0", "FFFFFF"   # orange theme
+GROUP_FILL = {"ID": "E7E6E6", "Input": "FFF2CC", "Feature": "F8CBAD", "Planner results": "FBE5D6", "Label": "C55A11"}
 
 
 def build():
@@ -152,12 +152,12 @@ def build():
             ws.merge_cells(start_row=2, start_column=start, end_row=2, end_column=i)
             c = ws.cell(2, start, {"ID": "ID", "Input": "INPUT: start and goal pose (degrees)", "Feature": "FEATURES: 17 cheap numbers we extract",
                                    "Planner results": "PLANNER RESULTS: 2 tries x 5 s each", "Label": "LABELS: what the models predict"}[g])
-            c.font, c.fill, c.alignment = F(bold=True), fill(GROUP_FILL[g]), Alignment(horizontal="center")
+            c.font, c.fill, c.alignment = F(bold=True, color=WHITE if g == "Label" else "000000"), fill(GROUP_FILL[g]), Alignment(horizontal="center")
             start = i + 1
     ws["A2"].font = F(bold=True)
     for j, (c, g) in enumerate(cols, 1):
         cell = ws.cell(3, j, c)
-        cell.font, cell.fill, cell.border = F(bold=True), fill(GROUP_FILL[g]), box
+        cell.font, cell.fill, cell.border = F(bold=True, color=WHITE if g == "Label" else "000000"), fill(GROUP_FILL[g]), box
         cell.alignment = Alignment(wrap_text=True, vertical="center")
         ws.column_dimensions[L(j)].width = 16 if j > 1 else 18
     ints = {"n_obstacles", "family_table", "family_shelf", "family_bin", "family_fixture", "upright_route_free", "unsolved",
@@ -283,25 +283,26 @@ def build():
     wf = sheet("Features", "The 17 features we extract from each move",
                "Computed only from the workcell, start and goal, never from anything a planner produced (no label leakage).")
     imp = pre["giveup_feature_importance"]
+    QUESTION = {"Scene": "How cluttered is the workcell?", "Move size": "How far and how awkward is the move?",
+                "Collision checks": "Is the straight path blocked? Is there room at each end?",
+                "Base-turn test": "Can the upright arm turn its base from start to goal?"}
     rows = []
     for i, (c, g, name, how, unit, cost) in enumerate(FEATURES, 1):
-        rr_ = 3 + i
-        rows.append([i, c, g, name, how, unit, cost, imp.get(c),
-                     f"=AVERAGE({rng(c)})", f'=AVERAGEIFS({rng(c)},{rng("unsolved")},0)',
-                     f'=AVERAGEIFS({rng(c)},{rng("unsolved")},1)', f"=MIN({rng(c)})", f"=MAX({rng(c)})"])
-    r = table(wf, 3, ["#", "Column", "Group", "Feature", "How it is computed", "Unit", "Cost", "Random forest importance",
-                      "Mean (all)", "Mean (solved moves)", "Mean (never solved)", "Min", "Max"], rows,
-              [4, 24, 16, 24, 60, 10, 16, 13, 11, 12, 12, 9, 9],
-              num_fmt={8: "0.0%", 9: "0.000", 10: "0.000", 11: "0.000", 12: "0.000", 13: "0.000"})
-    r = note(wf, r, "Importance: impurity importance of the random forest that predicts 'never solved' (results/ml6b_prelim/metrics.json). It sums to 100%.")
-    r = note(wf, r, "Compare 'Mean (solved)' with 'Mean (never solved)': base_sweep_blocked and line_collision_fraction differ the most.")
-    r = heading(wf, r + 1, "Where the features are used (table below, from column D)")
+        rows.append([i, g, QUESTION[g], name, c, how, unit, imp.get(c),
+                     f'=AVERAGEIFS({rng(c)},{rng("unsolved")},0)', f'=AVERAGEIFS({rng(c)},{rng("unsolved")},1)'])
+    r = table(wf, 3, ["#", "Group", "Question it answers", "Feature", "Column in Dataset", "How it is computed", "Unit",
+                      "Weight in the model", "Average on solved moves", "Average on never-solved moves"], rows,
+              [4, 16, 30, 24, 24, 58, 10, 12, 14, 14],
+              num_fmt={8: "0.0%", 9: "0.00#", 10: "0.00#"})
+    r = note(wf, r, "Weight in the model: how much the random forest that predicts 'never solved' relies on each feature (impurity importance, sums to 100%).")
+    r = note(wf, r, "Read across: Base turn blocked averages 0.39 on solved moves but 0.87 on never-solved moves. That gap is why it is the most useful feature.")
+    r = heading(wf, r + 1, "Where the features are used")
     table(wf, r, ["Use", "Models", "When computed"], [
         ["Predict never-solved moves", "M1-M7 (slide 14)", "Offline, every move"],
         ["Predict each planner's success and time", "M8, M9", "Offline, every move"],
         ["Look for natural groups", "M10, M11 (PCA, k-means, GMM)", "Offline, every move"],
         ["Give-up decision on the robot", "M13-M15", "Only when the 0.5 s RRTConnect try fails (33% of runs)"],
-    ], c0=3)
+    ], c0=1)
 
     # ------------------------------------------------------------------ Models
     wm = sheet("Models", "Models we run on the dataset",
@@ -331,7 +332,7 @@ def build():
     # ------------------------------------------------------------------ Results
     wres = sheet("Results", "Results on the 2,000 test moves (workcells never seen in training)",
                  "Sources: results/ml6b_prelim/metrics.json (models), results/ml6b_budget/metrics.json (decision rules).")
-    r = heading(wres, 4, "A. Predicting never-solved moves (M1-M7)")
+    r = heading(wres, 4, "A. Can we predict which moves will never be solved? (models M1-M7)")
     names = [("M1", "Logistic regression", gc["Logistic regression"]), ("M2", "Logistic regression + SMOTE", pre["giveup_smote_lr"]),
              ("M3", "k-nearest neighbours", gc["KNN"]), ("M4", "SVM (RBF)", gc["SVM (RBF)"]), ("M5", "Decision tree", gc["Decision tree"]),
              ("M6", "Random forest", gc["Random forest"]), ("M7", "Gradient-boosted trees", bud["giveup_hgb"])]
@@ -343,26 +344,7 @@ def build():
     wres.cell(r, 5, f"=MAX(E{r0 + 1}:E{r0 + 7})").number_format = "0.00"
     wres.cell(r, 6, f'=INDEX(B{r0 + 1}:B{r0 + 7},MATCH(E{r},E{r0 + 1}:E{r0 + 7},0))')
     r = note(wres, r + 1, "Precision: of the moves flagged 'never solved', the share that were. Recall: of the never-solved moves, the share flagged. F1 combines both.")
-    r = heading(wres, r + 1, "B. Predicting each planner's success (M8) and time (M9)")
-    rows = []
-    for p in PLANNERS:
-        sc, tr = pre["success_classifiers"][p], pre["time_regressors"][p]
-        rows.append([p, sc["base_rate"], sc["f1_success"], tr["baseline_mae_log10"], tr["linear_mae_log10"], tr["rf_mae_log10"],
-                     tr["linear_r2_train"], f"=10^F{r + 1 + len(rows)}"])
-    r = table(wres, r, ["Planner", "Success rate (test)", "Success F1 (RF)", "Time MAE: guess median", "Time MAE: linear", "Time MAE: random forest",
-                        "Linear R^2 (train)", "RF error as a factor"], rows,
-              num_fmt={2: "0.0%", 3: "0.00", 4: "0.00", 5: "0.00", 6: "0.00", 7: "0.00", 8: "0.0x"})
-    r = note(wres, r, "MAE is in log10 seconds: 0.34 means the prediction is typically off by a factor of 10^0.34 = 2.2.")
-    r = heading(wres, r + 1, "C. Unsupervised and neural network (M10-M12)")
-    u3, u4 = pre["unit3"], pre["unit4_mlp"]
-    rows = [["PCA: variance explained by 2 components", sum(u3["pca_explained_variance_2"])],
-            ["PCA: components needed for 90% variance", u3["pca_components_for_90pct"]],
-            [f"k-means (k={u3['kmeans_k_by_silhouette']}): agreement with outcome (ARI, 0 = none)", u3["ari_kmeans_vs_outcome"]],
-            [f"Gaussian mixture (k={u3['gmm_k_by_bic']}): agreement with outcome (ARI)", u3["ari_gmm_vs_outcome"]],
-            ["MLP: F1 for never solved", u4["f1_unsolved"]]] + \
-           [[f"MLP: F1 for {p} success", u4["f1_success_by_planner"][p]] for p in PLANNERS]
-    r = table(wres, r, ["Quantity", "Value"], rows, num_fmt={2: "0.0##"})
-    r = heading(wres, r + 1, "D. The decision rules: seconds of planning per 100 test moves (lower is better)")
+    r = heading(wres, r + 1, "B. How much planning time does each rule take? (seconds per 100 test moves, lower is better)")
     pol = bud["policies"]
     rows = [["Always RRTConnect, 5 s limit (usual practice)", "baseline", pol["SBS (RRTConnect, 5 s)"]["cost_per_100"], pol["SBS (RRTConnect, 5 s)"]["par10"], 0.0],
             ["All 5 planners at once (total over 5 cores)", "baseline", pol["Parallel all 5 (core-seconds)"]["cost_per_100"], None, None],
@@ -381,21 +363,50 @@ def build():
     r = note(wres, r, "Cost rule for every row: a solved run costs its time; a failed run costs its time plus a 20 s retry; giving up costs 20 s if a path existed, 0 if not. Our rows include feature and model time.")
     ci = bud["probe_policy"]["saving_ci95_per_100"]
     r = note(wres, r, f"95% range of the probe rule's saving (bootstrap over test workcells): {ci[0]:.0f} to {ci[1]:.0f} s per 100 moves.")
-    r = heading(wres, r + 1, "E. Does the saving depend on the 20 s retry cost?")
+
+    # ---- extra results, kept out of the main Results sheet so it stays short
+    wmore = sheet("More_results", "More results: per-planner models, clustering, neural network, robustness checks")
+    r = 3
+    r = heading(wmore, r + 1, "A. Predicting each planner's success (M8) and planning time (M9)")
+    rows = []
+    for p in PLANNERS:
+        sc, tr = pre["success_classifiers"][p], pre["time_regressors"][p]
+        rows.append([p, sc["base_rate"], sc["f1_success"], tr["baseline_mae_log10"], tr["linear_mae_log10"], tr["rf_mae_log10"],
+                     tr["linear_r2_train"], f"=10^F{r + 1 + len(rows)}"])
+    r = table(wmore, r, ["Planner", "Success rate (test)", "Success F1 (RF)", "Time MAE: guess median", "Time MAE: linear", "Time MAE: random forest",
+                        "Linear R^2 (train)", "RF error as a factor"], rows,
+              num_fmt={2: "0.0%", 3: "0.00", 4: "0.00", 5: "0.00", 6: "0.00", 7: "0.00", 8: "0.0x"})
+    r = note(wmore, r, "MAE is in log10 seconds: 0.34 means the prediction is typically off by a factor of 10^0.34 = 2.2.")
+    r = heading(wmore, r + 1, "B. Clustering and neural network (M10-M12)")
+    u3, u4 = pre["unit3"], pre["unit4_mlp"]
+    rows = [["PCA: variance explained by 2 components", sum(u3["pca_explained_variance_2"])],
+            ["PCA: components needed for 90% variance", u3["pca_components_for_90pct"]],
+            [f"k-means (k={u3['kmeans_k_by_silhouette']}): agreement with outcome (ARI, 0 = none)", u3["ari_kmeans_vs_outcome"]],
+            [f"Gaussian mixture (k={u3['gmm_k_by_bic']}): agreement with outcome (ARI)", u3["ari_gmm_vs_outcome"]],
+            ["MLP: F1 for never solved", u4["f1_unsolved"]]] + \
+           [[f"MLP: F1 for {p} success", u4["f1_success_by_planner"][p]] for p in PLANNERS]
+    r = table(wmore, r, ["Quantity", "Value"], rows, num_fmt={2: "0.0##"})
+    r = heading(wmore, r + 1, "C. Does the saving depend on the 20 s retry cost?")
     rows = [[float(k), v["sbs_per_100"], v["learned_giveup_per_100"], f"=B{r + 1 + i}-C{r + 1 + i}", f"=D{r + 1 + i}/B{r + 1 + i}", v["saving_ci95_per_100"][0]]
             for i, (k, v) in enumerate(bud["retry_cost_sensitivity"].items())]
-    r = table(wres, r, ["Retry cost R (s)", "Always RRTConnect", "Give-up model", "Saving (s)", "Saving %", "Lower end of 95% range"], rows,
+    r = table(wmore, r, ["Retry cost R (s)", "Always RRTConnect", "Give-up model", "Saving (s)", "Saving %", "Lower end of 95% range"], rows,
               num_fmt={2: "0.0", 3: "0.0", 4: "0.0", 5: "0.0%", 6: "0.0"})
-    r = heading(wres, r + 1, "F. Leave one workcell type out of training")
+    r = heading(wmore, r + 1, "D. Leave one workcell type out of training")
     rows = [[k, v["n_test"], v["sbs_per_100"], v["learned_giveup_per_100"], f"=C{r + 1 + i}-D{r + 1 + i}", v["saving_ci95_per_100"][0], v["saving_ci95_per_100"][1]]
             for i, (k, v) in enumerate(bud["leave_one_family_out"].items())]
-    r = table(wres, r, ["Left-out type", "Test moves", "Always RRTConnect", "Give-up model", "Saving (s)", "95% range low", "95% range high"], rows,
+    r = table(wmore, r, ["Left-out type", "Test moves", "Always RRTConnect", "Give-up model", "Saving (s)", "95% range low", "95% range high"], rows,
               num_fmt={3: "0.0", 4: "0.0", 5: "0.0", 6: "0.0", 7: "0.0"})
-    note(wres, r, "Only bins have a range that includes zero, so the saving there is uncertain.")
+    r = note(wmore, r, "Only bins have a range that includes zero, so the saving there is uncertain.")
+    r = heading(wmore, r + 1, f"E. Restarts (Amato et al. 2025 [10]; Luby et al. 1993) on a {rst['n_problems']}-move test subset, RRTConnect, {rst['runs_per_problem']} runs per move")
+    rp = rst["policies"]
+    rows = [[k, v["cost_per_100"]] for k, v in rp.items()]
+    rows = [row + [f"=B{r + 1 + i}-B${r + 1}"] for i, row in enumerate(rows)]
+    r = table(wmore, r, ["Rule", "s per 100 moves", "vs one 5 s run (s)"], rows, num_fmt={2: "0.0", 3: "0.0"})
+    r = note(wmore, r, "Positive = slower than a single run. Restarts made things worse here, because restarting cannot fix a move that has no path.")
 
     # ------------------------------------------------------------------ Comparison
     wc = sheet("Comparison", "Who we compare against",
-               "Part A: rules we ran on our own test data. Part B: published work, and how ours differs.")
+               "A: rules we ran on our own test moves. B: where ours loses. C: published work and how ours differs.")
     r = heading(wc, 4, "A. Head-to-head on the same 2,000 test moves (seconds per 100 moves, lower is better)")
     rows = [["Always RRTConnect, 5 s", "Usual practice: MoveIt's default planner with a fixed limit", pol["SBS (RRTConnect, 5 s)"]["cost_per_100"]],
             ["All 5 planners in parallel", "Run every planner, keep the first answer (cost = all 5 cores)", pol["Parallel all 5 (core-seconds)"]["cost_per_100"]],
@@ -407,19 +418,13 @@ def build():
     r = table(wc, r, ["Rule", "Source", "s per 100 moves", "Extra time vs ours (s)", "Verdict"], rows, [34, 60, 16, 20, 20],
               num_fmt={3: "0.0", 4: "0.0"})
     r = note(wc, r, f"The GNN picker chose RRTConnect on {gnn['choice_counts']['RRTConnect']:,} of 2,000 moves, so it behaves almost like always-RRTConnect.")
-    r = heading(wc, r + 1, f"Restarts (Amato et al. 2025 [10]; Luby et al. 1993) on a {rst['n_problems']}-move test subset, RRTConnect, {rst['runs_per_problem']} runs per move")
-    rp = rst["policies"]
-    rows = [[k, v["cost_per_100"]] for k, v in rp.items()]
-    rows = [row + [f"=B{r + 1 + i}-B${r + 1}"] for i, row in enumerate(rows)]
-    r = table(wc, r, ["Rule", "s per 100 moves", "vs one 5 s run (s)"], rows, num_fmt={2: "0.0", 3: "0.0"})
-    r = note(wc, r, "Positive = slower than a single run. Restarts made things worse here, because restarting cannot fix a move that has no path.")
-    r = heading(wc, r + 1, "Where our rule loses")
+    r = heading(wc, r + 1, "B. Where our rule loses")
     rows = [["PAR10 score (algorithm-selection competitions)", f"Always RRTConnect {pol['SBS (RRTConnect, 5 s)']['par10']:.2f} s per move, our give-up model {pol['Learned: SBS + give-up']['par10']:.2f}",
              "PAR10 counts every give-up as a failure worth 10x the limit"],
             ["Solvable moves dropped", f"{pol['Learned: SBS + give-up']['solvable_abandoned'] * 100:.1f} of every 100 solvable moves", "Each is charged a 20 s retry in our score"],
-            ["Bins left out of training", "saving range includes zero", "See Results, part F"]]
+            ["Bins left out of training", "saving range includes zero", "See More_results, part D"]]
     r = table(wc, r, ["Measure", "Numbers", "Why"], rows)
-    r = heading(wc, r + 1, "B. Published work (all checked on Crossref or arXiv)")
+    r = heading(wc, r + 1, "C. Published work (all checked on Crossref or arXiv)")
     lit = [
         ("[1] Odense, Gupta, Macready", "IROS 2022", "https://doi.org/10.1109/IROS47612.2022.9981823", "A graph neural network predicts four OMPL planners' run times and picks the fastest", "Leaves out the network's own run time; few impossible problems; never gives up", "Rebuilt as our GNN baseline and charged its run time"),
         ("[2] Bui, Lu, Plaku", "IROS 2022", "https://doi.org/10.1109/IROS47612.2022.9981753", "Predicts planner run time for robots with dynamics", "No time budget and no give-up decision", "We also predict time, then act on it"),
@@ -471,35 +476,37 @@ def build():
     # ------------------------------------------------------------------ README (first)
     wi = wb.create_sheet("README", 0)
     wi.sheet_view.showGridLines = False
+    probe = bud["probe_policy"]["cost_per_100"]
+    sbs = pol["SBS (RRTConnect, 5 s)"]["cost_per_100"]
     lines = [
-        ("Which Planner, and When to Give Up?  Dataset and results workbook", F(size=16, bold=True, color=NAVY)),
-        ("Team 3: Anish Koduganti (BL.EN.U4RAE24003), Manan Tulsian (BL.EN.U4RAE24037). 23RAI303 Machine Learning.", F(color="595959")),
+        ("Which Planner, and When to Give Up?", F(size=18, bold=True, color=NAVY)),
+        ("Dataset and results.  Team 3: Anish Koduganti, Manan Tulsian.  23RAI303 Machine Learning.", F(color="595959")),
         ("", None),
-        ("What we are trying to prove: on a robot arm that plans on a CPU (myCobot 280 Pi, Raspberry Pi), knowing when to give up on a move saves more planning time than picking the best planner.", F(bold=True)),
+        ("The idea in one line", F(size=12, bold=True, color=NAVY)),
+        ("A robot arm wastes time trying to plan moves that are impossible. We predict those moves from 17 cheap numbers and give up on them early.", F(size=12)),
         ("", None),
-        ("How to read this file, in order:", F(bold=True, color=BLUE)),
-        ("1. Dataset: the full dataset, 10,000 rows (one per simulated move). Columns grouped by colour: ID, input, 17 features, planner results, labels.", F()),
-        ("2. Planner_runs: the raw data behind it, 100,000 rows (5 planners x 2 tries x 10,000 moves).", F()),
-        ("3. Data_dictionary: what every Dataset column means, its unit and what uses it.", F()),
-        ("4. Summary: counts per workcell type, never-solved rates, fastest planners. All are formulas over the Dataset sheet.", F()),
-        ("5. Features: the 17 features we extract, how each is computed, its importance, and its average for solved vs never-solved moves.", F()),
-        ("6. Models: the 15 models and rules we run (course units 1 to 4, then the decision rule), with settings.", F()),
-        ("7. Results: test-set scores of every model, and planning time per 100 moves for every rule.", F()),
-        ("8. Comparison: the baselines and published work we compare against, and where ours loses.", F()),
-        ("9. Real_arm: poses and moves logged on the physical arm, checked against our model.", F()),
+        ("The result in one line", F(size=12, bold=True, color=NAVY)),
+        (f"Planning time per 100 test moves fell from {sbs:.0f} s (always RRTConnect) to {probe:.0f} s (our rule), counting our own model time.", F(size=12, bold=True)),
         ("", None),
-        ("Headline: planning time fell from 527.9 s to 266.4 s per 100 test moves (always RRTConnect vs our probe rule), with our own feature and model time charged.", F(bold=True, color=NAVY)),
+        ("Start here: the orange tabs, left to right", F(size=12, bold=True, color=NAVY)),
+        ("1.  Dataset       10,000 rows, one per simulated move. Colour bands: ID, input, features, planner results, label.", F(size=11)),
+        ("2.  Features      The 17 numbers we take from each move, what question each answers, and how much the model uses it.", F(size=11)),
+        ("3.  Models        The models we train (course units 1 to 4) and the decision rule.", F(size=11)),
+        ("4.  Results       How well each model predicts, and how much planning time each rule takes.", F(size=11)),
+        ("5.  Comparison    The methods we compare against, where ours loses, and the published papers.", F(size=11)),
+        ("6.  Real_arm      Our model checked against poses and moves from the real robot.", F(size=11)),
         ("", None),
-        ("How the data was made: 2,500 random workcells (625 each of table, shelf, bin, fixture) with 3 to 16 boxes, 4 moves each. PyBullet checks collisions; five OMPL 2.0.1 planners (RRTConnect, RRT*, BIT*, PRM, KPIECE1) try every move twice with a 5 s limit. Moves no run solved got one more 20 s run per planner.", F()),
-        ("Train/test: split by workcell, frozen before any planner ran. Train 8,000 moves, test 2,000.", F()),
-        ("Code: github.com/Anish0702/planner-picker  (this file: scripts/28_dataset_workbook.py)", F(color="595959")),
+        ("Grey tabs (backup detail): Summary (counts, as formulas), Data_dictionary (every column explained), More_results (extra checks), Planner_runs (all 100,000 raw runs).", F(color="595959")),
+        ("", None),
+        ("How the data was made: 2,500 random workcells (table, shelf, bin, fixture) with 3 to 16 boxes and 4 moves each. Five planners try every move twice, up to 5 s each. Train on 8,000 moves, test on 2,000 moves from workcells never used in training.", F(color="595959")),
+        ("Code: github.com/Anish0702/planner-picker", F(color="595959")),
     ]
     for i, (t, f) in enumerate(lines, 1):
         c = wi.cell(i, 1, t)
         if f:
             c.font = f
         c.alignment = Alignment(wrap_text=True, vertical="top")
-    wi.column_dimensions["A"].width = 150
+    wi.column_dimensions["A"].width = 140
     legend_r = len(lines) + 2
     wi.cell(legend_r, 1, "Colour key for the Dataset sheet").font = F(bold=True, color=BLUE)
     for k, (g, col) in enumerate(GROUP_FILL.items()):
@@ -510,6 +517,13 @@ def build():
     for name, widths in {"Results": {"A": 46, "B": 30}, "Summary": {"A": 46}, "Real_arm": {"A": 40}}.items():
         for col, w in widths.items():
             wb[name].column_dimensions[col].width = w
+    order = ["README", "Dataset", "Features", "Models", "Results", "Comparison", "Real_arm",
+             "Summary", "Data_dictionary", "More_results", "Planner_runs"]
+    wb._sheets = [wb[n] for n in order]
+    for n in ["Summary", "Data_dictionary", "More_results", "Planner_runs"]:
+        wb[n].sheet_properties.tabColor = "BFBFBF"
+    for n in order[:7]:
+        wb[n].sheet_properties.tabColor = "C55A11"
     OUT.parent.mkdir(parents=True, exist_ok=True)
     wb.save(OUT)
     print("wrote", OUT)
