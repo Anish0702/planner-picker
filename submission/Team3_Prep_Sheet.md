@@ -13,28 +13,28 @@ The details behind each slide are in its speaker notes.
 
 ## One line per slide, with timing
 
-| # | Slide | Who | Time | Say this |
+| # | Slide title | Who | Time | Say this |
 |---|---|---|---|---|
-| 1 | Title | A | 0:20 | "We taught a robot arm when not to bother planning a move." |
-| 2 | Introduction | A | 0:40 | "Our arm plans every move on a Raspberry Pi, and the usual habit is one planner, a fixed time limit, and a retry." |
-| 3 | Problem | A | 0:50 | "A planner has no way to say there's no path, so 1,701 of our 10,000 moves each burned 25 s and still failed." |
-| 4 | What we are trying to prove | A | 0:50 | "Four questions: can we predict it, does acting on it save time, does planner choice matter, does it match the real arm. The answers are on slides 12 to 16." |
-| 5 | Literature review 1 | A | 0:40 | "Others predict planner time or use a GPU, but nobody uses the prediction to decide when to stop." |
-| 6 | Literature review 2 | A | 0:40 | "Others predict or prove that a move is impossible, but they don't act on it or count their own time." |
-| 7 | How it works | A | 1:00 | "Six steps: build moves, solve with five planners, label, cheap features, train, decide." |
-| 8 | Dataset | A | 1:00 | "10,000 moves in 2,500 workcells, 108,505 planner runs. One row is one move: input, features, planner results, labels. Split by workcell." |
-| 9 | Features | A | 1:00 | "17 features in four groups. They feed the never-solved models, the time models and the give-up decision. The base-turn test matters most." |
-| 10 | Pseudocode + flowchart | A | 0:50 | "Try RRTConnect for half a second. Only if that fails do we measure features and ask the model." |
-| 11 | Simulation video | M | 0:45 | "Same move, five planners, at normal speed: RRTConnect finds a path in 13.6 ms, RRT* takes 247 ms." |
-| 12 | Main result | M | 1:15 | "Planning time fell from 528 s to 266 s per 100 test moves, counting our own feature and model time." |
-| 13 | Base-turn test | M | 0:45 | "98% of never-solved moves had a blocked base turn. One cheap test does most of the work." |
-| 14 | Course units 1-4 | M | 0:50 | "The random forest was the best predictor (F1 0.67), and clustering showed the outcome needs supervised models." |
-| 15 | Real arm | M | 1:00 | "We logged the real arm on two lab days. Every one of 11,412 poses passed our collision model, and the quick try solved all 188 real moves, so the rule never refused a real move." |
-| 16 | Where others win | M | 1:00 | "PAR10 prefers always-RRTConnect and bins are uncertain. Planner choice barely helped, and restarts made things worse." |
-| 17 | Conclusion | M | 0:40 | "Giving up early saved far more than choosing a planner. Next we test the base limit and time the rule on the Pi." |
-| 18-19 | References | M | 0:10 | "Grouped as literature review, methods, and data and documentation." |
+| 1 | Which Planner, and When to Give Up? | A | 0:20 | "We taught a robot arm when not to bother planning a move." |
+| 2 | Our arm plans every move on a Raspberry Pi | A | 0:40 | "The usual habit is one planner, a fixed time limit, and a retry if it fails." |
+| 3 | A planner can't tell an impossible move from a slow one | A | 0:50 | "A planner cannot say there's no path, so 1,701 of our 10,000 moves each burned 25 s and still failed." |
+| 4 | What we are trying to prove | A | 0:50 | "Four questions: can we predict it, does acting on it save time, does planner choice matter, does it hold on the real arm. Answers on slides 12 to 16." |
+| 5 | Earlier work on predicting planning time | A | 0:35 | "Others predict planner time or use a GPU, but nobody uses the prediction to decide when to stop." |
+| 6 | Earlier work on impossible moves and restarts | A | 0:35 | "Others predict or prove a move is impossible, but they don't act on it or count their own time." |
+| 7 | How the method works, in six steps | A | 0:50 | "Build moves, solve with five planners, label, measure cheap features, train, decide." |
+| 8 | Our dataset: 10,000 moves, each tried by 5 planners | A | 1:00 | "10,000 moves in 2,500 workcells, 108,505 planner runs. One row is one move: input, features, planner results, label. Split by workcell." |
+| 9 | The 17 cheap numbers we measure for every move | A | 1:00 | "Four groups, all measured in about 16 ms before planning. The base-turn test matters most." |
+| 10 | The decision rule | A | 0:50 | "Try RRTConnect for half a second. Only if that fails do we measure features and ask the model: give up or keep going." |
+| 11 | Five planners solving the same shelf move | M | 0:45 | "Same move, five planners, real speed: RRTConnect finds a path in 13.6 ms, RRT* takes 247 ms." |
+| 12 | Our rule cut planning time roughly in half | M | 1:10 | "528 s down to 266 s per 100 test moves, counting our own feature and model time. Picking a planner barely moved it." |
+| 13 | A blocked base turn flags 98% of impossible moves | M | 1:00 | "Of every 100 moves nobody could solve, 98 had the base turn blocked. When the turn was clear, 99 of 100 were solved. But blocked is only a warning: 71 of 100 still had a path." |
+| 14 | The random forest predicted never-solved moves best | M | 0:50 | "Seven models, F1 from 0.54 to 0.67. Random forest best; clustering found no natural groups, so supervised models were needed." |
+| 15 | Checking our model against the real myCobot | M | 1:00 | "Two lab days: all 11,412 real poses passed our collision model, and the quick try solved all 188 real moves, so the rule never refused a real move." |
+| 16 | Where our method wins and where it loses | M | 0:50 | "PAR10 prefers always-RRTConnect, bins are uncertain, and the base limit is untested on hardware." |
+| 17 | Giving up early saved far more than choosing a planner | M | 0:40 | "Next: test the base limit on the arm and time the rule on the Pi." |
+| 18-19 | References | M | 0:10 | "Grouped as literature review, then methods, data and tools." |
 
-**Total 14:25**: Anish 7:50 (slides 1-10), Manan 6:35 (slides 11-19), plus 0:35 spare. Hand over at slide 11: "Manan will show it running."
+**Total 13:55**: Anish 7:30 (slides 1-10), Manan 6:25 (slides 11-19), plus 1:05 spare for questions in a 15-minute slot. Hand over at slide 11: "Manan will show it running."
 
 Before starting, click the video on slide 11 once in slideshow mode to make sure it plays. If it doesn't, talk over the still frame. The planning times are printed on it.
 
